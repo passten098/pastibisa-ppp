@@ -1,0 +1,1558 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NIM Studio</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,700;1,500;1,700&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+:root{
+  --gold:#c9a84c;--gold-light:#e8cc7a;--gold-dim:#7a6030;
+  --cream:#fdf8ef;--dark:#1a1208;--dark2:#2b1d0e;--dark3:#3d2a15;
+  --muted:rgba(255,255,255,0.45);
+  --font-display:'Cormorant Garamond',serif;--font-body:'DM Sans',sans-serif;
+  --glow:0 0 30px rgba(201,168,76,0.4),0 8px 40px rgba(201,168,76,0.2);
+  --glow-strong:0 0 50px rgba(201,168,76,0.6),0 12px 60px rgba(201,168,76,0.35);
+  --ease-spring:cubic-bezier(0.34,1.56,0.64,1);
+  --ease-apple:cubic-bezier(0.25,0.46,0.45,0.94);
+  --ease-netflix:cubic-bezier(0.77,0,0.175,1);
+}
+html,body{width:100%;height:100%;overflow:hidden;background:#0e0a04;font-family:var(--font-body);}
+
+/* RIPPLE */
+.ripple-effect{position:absolute;border-radius:50%;background:rgba(201,168,76,0.35);transform:scale(0);animation:rippleAnim 0.6s ease-out forwards;pointer-events:none;}
+@keyframes rippleAnim{to{transform:scale(4);opacity:0;}}
+
+/* PAGE CURTAIN */
+.page-curtain{position:fixed;inset:0;z-index:99999;background:linear-gradient(160deg,#0e0a04,#1a1004);pointer-events:none;transform:translateX(105%);transition:transform 0s;}
+
+/* REVEAL */
+.reveal-item{opacity:0;transform:translateY(40px);transition:opacity 0.6s var(--ease-apple),transform 0.6s var(--ease-apple);}
+.reveal-item.revealed{opacity:1;transform:translateY(0);}
+.reveal-item:nth-child(1){transition-delay:0.05s;}.reveal-item:nth-child(2){transition-delay:0.12s;}.reveal-item:nth-child(3){transition-delay:0.19s;}
+.reveal-item:nth-child(4){transition-delay:0.26s;}.reveal-item:nth-child(5){transition-delay:0.33s;}.reveal-item:nth-child(6){transition-delay:0.40s;}
+.reveal-d0{transition-delay:0.1s!important;}.reveal-d1{transition-delay:0.25s!important;}.reveal-d2{transition-delay:0.42s!important;}.reveal-d3{transition-delay:0.58s!important;}
+
+/* ============================================================ LOGIN ============================================================ */
+#loginScreen{position:fixed;inset:0;z-index:9999;background:linear-gradient(160deg,#0e0a04 0%,#1a1004 50%,#0a0804 100%);display:flex;align-items:center;justify-content:center;transition:opacity 0.8s var(--ease-apple),transform 0.8s var(--ease-apple);}
+#loginScreen.hide{opacity:0;pointer-events:none;transform:scale(1.03);}
+.login-wrap{width:100%;max-width:400px;padding:0 24px;text-align:center;}
+.login-logo{font-family:var(--font-display);font-size:13px;letter-spacing:8px;color:var(--gold);text-transform:uppercase;margin-bottom:48px;opacity:0.8;font-weight:700;}
+.login-title{font-family:var(--font-display);font-size:42px;font-weight:700;color:#fff;line-height:1.1;margin-bottom:8px;}
+.login-title em{color:var(--gold);font-style:italic;}
+.login-sub{font-size:14px;color:var(--muted);font-weight:500;margin-bottom:40px;line-height:1.7;}
+.login-cards{display:flex;flex-direction:column;gap:12px;margin-bottom:28px;}
+.login-card{position:relative;background:rgba(255,255,255,0.04);border:1px solid rgba(201,168,76,0.2);border-radius:16px;padding:20px 22px;cursor:pointer;text-align:left;overflow:hidden;transition:all 0.3s var(--ease-spring);}
+.login-card:hover{border-color:rgba(201,168,76,0.6);transform:translateY(-5px) scale(1.02);box-shadow:var(--glow);}
+.login-card:active{transform:translateY(-2px) scale(0.98);}
+.login-card-title{font-size:15px;font-weight:700;color:#fff;margin-bottom:4px;}
+.login-card-desc{font-size:12px;color:var(--muted);font-weight:500;}
+.login-card-arrow{position:absolute;right:20px;top:50%;transform:translateY(-50%);color:var(--gold);opacity:0.5;font-size:18px;transition:0.3s;}
+.login-card:hover .login-card-arrow{opacity:1;transform:translateY(-50%) translateX(5px);}
+
+/* Name input step */
+.name-entry{display:none;text-align:center;}
+.name-entry.visible{display:block;}
+.name-label{font-size:12px;color:var(--muted);letter-spacing:3px;text-transform:uppercase;margin-bottom:16px;font-weight:600;}
+.name-input{width:100%;padding:14px 18px;background:rgba(255,255,255,0.05);border:1px solid rgba(201,168,76,0.3);border-radius:12px;color:#fff;font-size:16px;text-align:center;font-family:var(--font-body);outline:none;transition:0.2s;font-weight:600;margin-bottom:12px;}
+.name-input:focus{border-color:var(--gold);background:rgba(201,168,76,0.07);box-shadow:var(--glow);}
+.name-input::placeholder{font-size:13px;color:rgba(255,255,255,0.2);}
+.name-error{font-size:12px;color:#e87070;margin-bottom:8px;min-height:18px;font-weight:600;}
+
+/* Code entry */
+.code-entry{display:none;text-align:center;}
+.code-entry.visible{display:block;}
+.code-label{font-size:12px;color:var(--muted);letter-spacing:3px;text-transform:uppercase;margin-bottom:16px;font-weight:600;}
+.code-input{width:100%;padding:14px 18px;background:rgba(255,255,255,0.05);border:1px solid rgba(201,168,76,0.3);border-radius:12px;color:#fff;font-size:18px;letter-spacing:4px;text-align:center;font-family:var(--font-display);outline:none;transition:0.2s;font-weight:600;}
+.code-input:focus{border-color:var(--gold);background:rgba(201,168,76,0.07);box-shadow:var(--glow);}
+.code-input::placeholder{font-size:13px;letter-spacing:1px;color:rgba(255,255,255,0.2);}
+.code-error{font-size:12px;color:#e87070;margin-bottom:8px;min-height:18px;font-weight:600;}
+.btn-enter{width:100%;padding:14px;border:none;border-radius:12px;background:linear-gradient(to bottom,var(--gold-light),var(--gold));color:var(--dark2);font-weight:700;font-size:14px;cursor:pointer;font-family:var(--font-body);box-shadow:0 6px 0 #8a6020,0 10px 30px rgba(201,168,76,0.3);transition:all 0.25s var(--ease-spring);}
+.btn-enter:hover{transform:translateY(-4px);box-shadow:0 10px 0 #8a6020,var(--glow);}
+.btn-enter:active{transform:translateY(2px);box-shadow:0 2px 0 #8a6020;}
+.btn-back-login{background:none;border:none;color:var(--muted);font-size:12px;cursor:pointer;margin-top:10px;font-family:var(--font-body);transition:0.2s;font-weight:600;}
+.btn-back-login:hover{color:#fff;transform:translateX(-3px);}
+.login-hint{font-size:11px;color:rgba(255,255,255,0.18);margin-top:20px;line-height:1.6;}
+
+/* ============================================================ WELCOME NOTIF OVERLAY ============================================================ */
+#welcomeOverlay{position:fixed;inset:0;z-index:50000;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,0.7);backdrop-filter:blur(12px);opacity:0;pointer-events:none;transition:opacity 0.4s var(--ease-apple);}
+#welcomeOverlay.show{opacity:1;pointer-events:all;}
+.welcome-card{background:linear-gradient(135deg,var(--dark),var(--dark3));border:1px solid rgba(201,168,76,0.4);border-radius:24px;padding:36px 32px;text-align:center;max-width:340px;width:90%;box-shadow:var(--glow-strong);transform:scale(0.88) translateY(24px);transition:transform 0.5s var(--ease-spring),opacity 0.4s;opacity:0;}
+#welcomeOverlay.show .welcome-card{transform:scale(1) translateY(0);opacity:1;}
+.welcome-emoji{font-size:48px;margin-bottom:16px;display:block;animation:bounceIn 0.6s var(--ease-spring) 0.3s both;}
+@keyframes bounceIn{from{transform:scale(0) rotate(-20deg);}to{transform:scale(1) rotate(0deg);}}
+.welcome-eyebrow{font-size:10px;letter-spacing:4px;text-transform:uppercase;color:var(--gold);font-weight:700;margin-bottom:8px;}
+.welcome-title{font-family:var(--font-display);font-size:28px;font-weight:700;color:#fff;margin-bottom:8px;line-height:1.2;}
+.welcome-title em{color:var(--gold);font-style:italic;}
+.welcome-sub{font-size:13px;color:rgba(255,255,255,0.55);line-height:1.7;font-weight:500;margin-bottom:24px;}
+.btn-welcome{width:100%;padding:13px;border:none;border-radius:12px;background:linear-gradient(to bottom,var(--gold-light),var(--gold));color:var(--dark2);font-weight:700;font-size:14px;cursor:pointer;font-family:var(--font-body);box-shadow:0 6px 0 #8a6020;transition:all 0.25s var(--ease-spring);}
+.btn-welcome:hover{transform:translateY(-3px);box-shadow:0 9px 0 #8a6020,var(--glow);}
+
+/* ============================================================ PUSH NOTIF PERMISSION ============================================================ */
+#pushBanner{position:fixed;bottom:90px;left:50%;transform:translateX(-50%) translateY(100px);z-index:40000;background:var(--dark);border:1px solid rgba(201,168,76,0.3);border-radius:16px;padding:14px 20px;display:flex;align-items:center;gap:14px;box-shadow:var(--glow);transition:transform 0.5s var(--ease-spring),opacity 0.5s;opacity:0;pointer-events:none;white-space:nowrap;}
+#pushBanner.show{transform:translateX(-50%) translateY(0);opacity:1;pointer-events:all;}
+.push-banner-text{font-size:12px;color:rgba(255,255,255,0.7);font-weight:600;}
+.push-banner-text strong{color:var(--gold);}
+.btn-push-allow{padding:8px 16px;border:none;border-radius:8px;background:var(--gold);color:var(--dark2);font-weight:700;font-size:11px;cursor:pointer;font-family:var(--font-body);}
+.btn-push-deny{padding:8px 12px;border:none;border-radius:8px;background:rgba(255,255,255,0.08);color:rgba(255,255,255,0.4);font-weight:700;font-size:11px;cursor:pointer;font-family:var(--font-body);}
+
+/* ============================================================ MAIN APP ============================================================ */
+#app{width:100%;height:100%;display:none;}
+#app.visible{display:block;}
+.viewport{width:100vw;height:100vh;overflow:hidden;}
+.container{display:flex;flex-direction:row;width:400vw;height:100vh;}
+section{width:100vw;height:100vh;flex-shrink:0;padding:40px;transition:filter 0.85s var(--ease-apple),opacity 0.85s var(--ease-apple);}
+section:not(.active){opacity:0.7;filter:blur(1px);}
+section.active{opacity:1;filter:blur(0);}
+
+/* TOP BAR */
+.top-bar{position:absolute;top:0;left:0;width:100%;display:flex;justify-content:space-between;align-items:center;padding:16px 40px;z-index:100;background:rgba(10,6,0,0.5);backdrop-filter:blur(20px);border-bottom:1px solid rgba(201,168,76,0.12);}
+.top-logo{font-family:var(--font-display);font-size:20px;font-weight:700;letter-spacing:3px;background:linear-gradient(to right,#e8cc7a,#c9a84c);-webkit-background-clip:text;-webkit-text-fill-color:transparent;cursor:pointer;transition:0.2s;}
+.top-logo:hover{filter:drop-shadow(0 0 12px rgba(201,168,76,0.6));}
+.top-right{position:relative;display:flex;align-items:center;gap:12px;}
+.dots{font-size:20px;cursor:pointer;color:rgba(255,255,255,0.7);transition:0.2s;padding:4px 8px;}
+.dots:hover{color:#fff;text-shadow:0 0 12px rgba(201,168,76,0.8);}
+.user-badge{display:flex;align-items:center;gap:8px;padding:6px 14px;border-radius:99px;background:rgba(201,168,76,0.1);border:1px solid rgba(201,168,76,0.2);font-size:12px;color:var(--gold);font-weight:700;}
+.user-badge-dot{width:6px;height:6px;border-radius:50%;background:var(--gold);animation:pulseDot 2s infinite;}
+@keyframes pulseDot{0%,100%{box-shadow:0 0 0 0 rgba(201,168,76,0.7);}50%{box-shadow:0 0 0 5px rgba(201,168,76,0);}}
+
+/* MENU */
+.menu{position:absolute;right:0;top:44px;display:none;flex-direction:column;padding:8px;border-radius:14px;background:rgba(20,12,4,0.97);backdrop-filter:blur(20px);border:1px solid rgba(201,168,76,0.25);box-shadow:0 20px 50px rgba(0,0,0,0.6);min-width:180px;transform-origin:top right;animation:menuPop 0.3s var(--ease-spring) forwards;}
+@keyframes menuPop{from{opacity:0;transform:scale(0.88) translateY(-8px);}to{opacity:1;transform:scale(1) translateY(0);}}
+.menu button{background:none;border:none;color:rgba(255,255,255,0.65);padding:9px 14px;width:100%;text-align:left;cursor:pointer;border-radius:8px;font-size:13px;font-family:var(--font-body);font-weight:600;transition:all 0.25s var(--ease-spring);position:relative;overflow:hidden;}
+.menu button.menu-active,.menu button:hover{background:rgba(201,168,76,0.18);color:var(--gold);transform:translateX(4px) translateY(-2px) scale(1.04);box-shadow:0 6px 20px rgba(201,168,76,0.35);}
+.menu-logout{border-top:1px solid rgba(255,255,255,0.08)!important;margin-top:4px;padding-top:13px!important;color:rgba(255,100,100,0.7)!important;}
+.menu-logout:hover{background:rgba(255,80,80,0.1)!important;color:#ff8080!important;}
+
+/* HOME */
+.home{background:url('bg.jpg') center/cover no-repeat;position:relative;}
+.home::before{content:'';position:absolute;inset:0;background:linear-gradient(160deg,rgba(10,6,0,0.65) 0%,rgba(30,18,5,0.4) 60%,rgba(10,6,0,0.7) 100%);pointer-events:none;}
+.home::after{content:'';position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 25% 25%,rgba(201,168,76,0.12),transparent 55%);animation:auraPulse 6s ease-in-out infinite alternate;}
+@keyframes auraPulse{0%{opacity:0.6}100%{opacity:1}}
+.hero{margin-top:130px;position:relative;z-index:2;color:white;}
+.hero-eyebrow{font-size:11px;letter-spacing:5px;color:var(--gold);text-transform:uppercase;margin-bottom:16px;opacity:0.8;font-weight:700;}
+.hero h1{font-family:var(--font-display);font-size:68px;font-weight:700;line-height:1.05;text-shadow:0 4px 30px rgba(0,0,0,0.5);}
+.hero h1 em{color:var(--gold);font-style:italic;}
+.hero p{margin-top:18px;font-size:15px;color:rgba(255,255,255,0.65);max-width:420px;line-height:1.8;font-weight:500;}
+.hero-cta{margin-top:32px;}
+.btn-hero{display:inline-flex;align-items:center;gap:10px;padding:14px 30px;border-radius:99px;border:none;cursor:pointer;background:linear-gradient(135deg,var(--gold-light),var(--gold));color:var(--dark2);font-size:13px;font-weight:700;font-family:var(--font-body);box-shadow:0 8px 0 #8a6020,0 12px 30px rgba(201,168,76,0.35);position:relative;overflow:hidden;transition:all 0.3s var(--ease-spring);}
+.btn-hero:hover{transform:translateY(-5px) scale(1.04);box-shadow:0 13px 0 #8a6020,var(--glow-strong);}
+.btn-hero:active{transform:translateY(2px);box-shadow:0 3px 0 #8a6020;}
+
+/* ABOUT */
+.visi{background:url('bg.jpg') center/cover no-repeat;position:relative;display:flex;flex-direction:column;justify-content:center;align-items:center;overflow:hidden;}
+.visi::before{content:'';position:absolute;inset:0;background:rgba(10,6,0,0.82);z-index:1;}
+.visi::after{content:'';position:absolute;inset:0;z-index:2;pointer-events:none;background:radial-gradient(ellipse at 70% 30%,rgba(201,168,76,0.08),transparent 60%);}
+.about-wrapper{position:relative;z-index:3;width:100%;max-width:1080px;padding:0 40px;}
+.about-top{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:48px;}
+.about-text-block{max-width:520px;}
+.about-eyebrow{font-size:10px;letter-spacing:6px;color:var(--gold);text-transform:uppercase;margin-bottom:14px;opacity:0.7;font-weight:700;}
+.about-headline{font-family:var(--font-display);font-size:52px;font-weight:700;color:#fff;line-height:1.1;margin-bottom:16px;}
+.about-headline em{color:var(--gold);font-style:italic;}
+.about-desc{font-size:13px;color:rgba(255,255,255,0.55);line-height:1.9;margin-bottom:22px;font-weight:500;}
+.btn-ig{display:inline-flex;align-items:center;gap:9px;padding:11px 22px;border-radius:99px;background:linear-gradient(135deg,#ff7a18,#e91e8c);color:#fff;font-size:12px;font-weight:700;text-decoration:none;font-family:var(--font-body);box-shadow:0 6px 20px rgba(233,30,140,0.25);transition:all 0.3s var(--ease-spring);}
+.btn-ig:hover{transform:translateY(-4px) scale(1.04);box-shadow:0 12px 30px rgba(233,30,140,0.45);}
+.about-stats-col{display:flex;flex-direction:column;gap:20px;text-align:right;}
+.stat{border-right:2px solid rgba(201,168,76,0.2);padding-right:20px;}
+.stat-num{font-family:var(--font-display);font-size:36px;font-weight:700;color:var(--gold);line-height:1;}
+.stat-label{font-size:10px;color:rgba(255,255,255,0.35);letter-spacing:2px;text-transform:uppercase;margin-top:3px;font-weight:600;}
+.about-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;}
+.about-card{background:#1c1105;border:1px solid rgba(201,168,76,0.18);border-radius:18px;padding:26px 22px;position:relative;overflow:hidden;cursor:default;transition:all 0.3s var(--ease-spring);}
+.about-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(to right,transparent,rgba(201,168,76,0.6),transparent);opacity:0.4;}
+.about-card:hover{background:#251808;transform:translateY(-10px) scale(1.03);border-color:rgba(201,168,76,0.5);box-shadow:0 20px 50px rgba(201,168,76,0.2);}
+.card-accent{width:28px;height:3px;border-radius:99px;background:linear-gradient(to right,var(--gold-light),var(--gold));margin-bottom:16px;}
+.card-label{font-size:9px;letter-spacing:3px;color:var(--gold);text-transform:uppercase;margin-bottom:6px;font-weight:700;}
+.card-title{font-family:var(--font-display);font-size:17px;font-weight:700;color:#fff;margin-bottom:8px;}
+.card-desc{font-size:11.5px;color:rgba(255,255,255,0.5);line-height:1.75;font-weight:500;}
+
+/* BOOKING */
+.booking{background:var(--cream);overflow-y:auto;}
+.booking-inner{padding:100px 30px 80px;}
+.booking h2{text-align:center;font-family:var(--font-display);font-size:38px;font-weight:700;color:var(--dark);margin-bottom:6px;}
+.booking-sub{text-align:center;font-size:13px;color:rgba(0,0,0,0.45);margin-bottom:24px;font-weight:500;}
+.search-box{display:flex;justify-content:center;margin-bottom:14px;}
+.search-box input{width:280px;padding:11px 18px;border-radius:99px;border:1.5px solid rgba(0,0,0,0.1);background:#fff;outline:none;font-size:13px;font-weight:600;font-family:var(--font-body);transition:0.3s var(--ease-apple);color:var(--dark);}
+.search-box input:focus{width:320px;border-color:var(--gold);box-shadow:0 0 0 4px rgba(201,168,76,0.15);}
+.filter-controls{display:flex;justify-content:center;gap:12px;margin-bottom:24px;}
+.filter-toggle{padding:9px 20px;border-radius:99px;border:1.5px solid rgba(0,0,0,0.12);background:#fff;color:var(--dark2);font-size:12px;font-weight:700;cursor:pointer;font-family:var(--font-body);transition:all 0.3s var(--ease-spring);}
+.filter-toggle:hover{border-color:var(--gold);color:var(--gold-dim);transform:translateY(-3px);box-shadow:0 8px 20px rgba(201,168,76,0.2);}
+.talent-access-note{text-align:center;font-size:12px;color:var(--gold-dim);font-weight:600;background:rgba(201,168,76,0.08);border:1px dashed rgba(201,168,76,0.3);border-radius:10px;padding:8px 16px;display:none;margin:0 auto 20px;}
+.booking-container{display:flex;gap:20px;flex-wrap:wrap;justify-content:center;}
+.booking-card{width:280px;padding:0;border-radius:20px;background:#fff;border:1px solid rgba(0,0,0,0.06);box-shadow:0 4px 20px rgba(0,0,0,0.07);text-align:center;position:relative;overflow:hidden;cursor:default;transition:all 0.3s var(--ease-spring);}
+.booking-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(to right,var(--gold-light),var(--gold));opacity:0;transition:0.3s;}
+.booking-card:hover{transform:translateY(-12px) scale(1.03);box-shadow:0 24px 60px rgba(201,168,76,0.3),0 8px 30px rgba(0,0,0,0.12);border-color:rgba(201,168,76,0.4);}
+.booking-card:hover::before{opacity:1;}
+.card-avatar-wrap{width:100%;height:90px;background:linear-gradient(135deg,var(--dark),var(--dark3));display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;}
+.card-avatar-wrap::after{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 50% 100%,rgba(201,168,76,0.15),transparent 70%);}
+.card-avatar{width:64px;height:64px;border-radius:50%;border:3px solid rgba(201,168,76,0.5);background:linear-gradient(135deg,#2b1d0e,#4a3015);display:flex;align-items:center;justify-content:center;font-family:var(--font-display);font-size:26px;font-weight:700;color:var(--gold);position:relative;z-index:1;box-shadow:0 0 20px rgba(201,168,76,0.3);}
+.card-body{padding:16px 20px 20px;}
+.booking-card h3{font-family:var(--font-display);font-size:22px;font-weight:700;color:var(--dark);margin-bottom:3px;}
+.booking-card>.card-body>p{font-size:12px;color:rgba(0,0,0,0.45);margin-bottom:10px;font-weight:600;}
+.own-card-badge{display:none;font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--gold-dim);background:rgba(201,168,76,0.1);padding:3px 10px;border-radius:99px;border:1px solid rgba(201,168,76,0.2);margin-bottom:10px;font-weight:700;}
+.card-rating{font-size:12px;color:var(--gold);margin-bottom:8px;min-height:16px;font-weight:700;}
+.card-profile{background:rgba(253,248,239,0.6);border-radius:10px;padding:10px 12px;font-size:11px;color:rgba(0,0,0,0.5);line-height:1.8;font-weight:600;border:1px solid rgba(201,168,76,0.12);margin-bottom:12px;text-align:left;}
+.card-profile-row{display:flex;justify-content:space-between;}
+.card-profile-row span:first-child{color:rgba(0,0,0,0.35);}
+.card-profile-row span:last-child{color:var(--dark2);font-weight:700;}
+.schedule{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:12px 0;}
+.slot{padding:7px 4px;border-radius:9px;font-size:11.5px;text-align:center;font-weight:700;cursor:pointer;user-select:none;position:relative;overflow:hidden;transition:all 0.3s var(--ease-spring);}
+.slot.free{background:#dcfce7;color:#166534;}
+.slot.free:hover{background:#bbf7d0;transform:translateY(-3px) scale(1.05);box-shadow:0 6px 16px rgba(22,163,74,0.25);}
+.slot.booked{background:#fee2e2;color:#991b1b;cursor:not-allowed;pointer-events:none;}
+.slot.own-editable{background:#fef9c3;color:#854d0e;cursor:pointer;}
+.slot.own-editable:hover{background:#fde68a;transform:translateY(-3px) scale(1.05);}
+.slot.releasing{animation:releaseGlow 0.8s ease forwards;}
+@keyframes releaseGlow{0%{background:#fee2e2;}50%{background:#fde68a;box-shadow:0 0 20px #fbbf24;}100%{background:#dcfce7;color:#166534;}}
+.social{display:flex;gap:7px;justify-content:center;margin-top:12px;}
+.social a{text-decoration:none;padding:7px 13px;border-radius:9px;font-size:11px;font-weight:700;color:var(--dark2);background:rgba(0,0,0,0.04);border:1px solid rgba(0,0,0,0.08);transition:all 0.3s var(--ease-spring);}
+.social a:hover{background:var(--dark2);color:#fff;border-color:transparent;transform:translateY(-3px) scale(1.05);box-shadow:0 8px 20px rgba(0,0,0,0.2);}
+.slot-edit-bar{margin-top:8px;display:none;background:rgba(254,249,195,0.5);border:1px dashed rgba(201,168,76,0.4);border-radius:10px;padding:8px 12px;font-size:11px;font-weight:700;color:var(--gold-dim);text-align:center;}
+.slot-edit-bar.visible{display:block;}
+.btn-add-slot{margin-top:6px;padding:6px 14px;border-radius:8px;border:none;background:var(--gold);color:var(--dark2);font-size:11px;cursor:pointer;font-family:var(--font-body);font-weight:700;box-shadow:0 4px 0 #8a6020;transition:all 0.25s var(--ease-spring);}
+.btn-add-slot:hover{transform:translateY(-2px);box-shadow:0 6px 0 #8a6020,var(--glow);}
+.wa-warning{display:none;background:rgba(251,191,36,0.12);border:1.5px solid rgba(201,168,76,0.4);border-radius:10px;padding:9px 12px;margin:8px 0 4px;font-size:11px;color:var(--gold-dim);font-weight:600;line-height:1.5;text-align:center;}
+.wa-warning.visible{display:block;animation:warnPop 0.35s var(--ease-spring);}
+@keyframes warnPop{from{transform:scale(0.92);opacity:0;}to{transform:scale(1);opacity:1;}}
+
+/* EMERGENCY */
+.emergency-section{margin-top:40px;width:100%;padding:0 10px;}
+.emergency-title-wrap{text-align:center;margin-bottom:20px;}
+.emergency-label{font-size:9px;letter-spacing:4px;text-transform:uppercase;color:#dc2626;font-weight:700;margin-bottom:6px;}
+.emergency-headline{font-family:var(--font-display);font-size:26px;font-weight:700;color:var(--dark);margin-bottom:4px;}
+.emergency-sub{font-size:12px;color:rgba(0,0,0,0.4);font-weight:500;}
+.emergency-divider{width:60px;height:2px;background:linear-gradient(to right,#ef4444,#dc2626);margin:10px auto 0;border-radius:99px;}
+.emergency-cards{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;}
+.emergency-card{width:220px;padding:18px 20px;border-radius:16px;background:#fff;border:1px solid rgba(220,38,38,0.15);box-shadow:0 4px 16px rgba(220,38,38,0.06);text-align:center;position:relative;overflow:hidden;transition:all 0.3s var(--ease-spring);}
+.emergency-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(to right,#fca5a5,#ef4444);}
+.emergency-card:hover{transform:translateY(-8px) scale(1.02);box-shadow:0 16px 40px rgba(220,38,38,0.15);}
+.emergency-badge{display:inline-block;font-size:9px;letter-spacing:2px;text-transform:uppercase;color:#dc2626;background:rgba(220,38,38,0.08);padding:3px 10px;border-radius:99px;border:1px solid rgba(220,38,38,0.2);margin-bottom:8px;font-weight:700;}
+.emergency-name{font-family:var(--font-display);font-size:19px;font-weight:700;color:var(--dark);margin-bottom:3px;}
+.emergency-role{font-size:11px;color:rgba(0,0,0,0.4);margin-bottom:12px;font-weight:600;}
+.emergency-wa-btn{display:inline-flex;align-items:center;gap:7px;padding:9px 18px;border-radius:99px;border:none;cursor:pointer;background:linear-gradient(135deg,#25D366,#128C7E);color:#fff;font-size:11px;font-weight:700;font-family:var(--font-body);box-shadow:0 4px 12px rgba(37,211,102,0.25);text-decoration:none;transition:all 0.25s var(--ease-spring);}
+.emergency-wa-btn:hover{transform:translateY(-3px) scale(1.05);box-shadow:0 8px 20px rgba(37,211,102,0.35);}
+
+/* FILTER PANEL */
+.filter-panel{position:fixed;left:0;top:0;height:100vh;width:280px;padding:22px;z-index:10000;background:rgba(16,10,2,0.97);backdrop-filter:blur(20px);border-right:1px solid rgba(201,168,76,0.15);transform:translateX(-110%);transition:0.5s cubic-bezier(0.16,1,0.3,1);box-shadow:10px 0 40px rgba(0,0,0,0.5);color:#fff;}
+.filter-panel.active{transform:translateX(0);}
+.filter-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:24px;}
+.filter-header h3{font-family:var(--font-display);font-size:20px;font-weight:700;color:var(--gold);}
+.close-filter{width:30px;height:30px;display:flex;align-items:center;justify-content:center;border-radius:8px;background:rgba(255,255,255,0.06);cursor:pointer;font-size:14px;transition:all 0.2s var(--ease-spring);}
+.close-filter:hover{background:rgba(201,168,76,0.2);transform:rotate(90deg);}
+.filter-group{position:relative;margin-bottom:16px;}
+.filter-group label{display:block;font-size:11px;color:rgba(255,255,255,0.4);margin-bottom:7px;letter-spacing:1px;text-transform:uppercase;font-weight:700;}
+.filter-group select{width:100%;padding:11px 14px;border-radius:10px;background:rgba(255,255,255,0.05);color:var(--gold);border:1px solid rgba(201,168,76,0.2);outline:none;cursor:pointer;font-family:var(--font-body);font-size:13px;font-weight:700;appearance:none;-webkit-appearance:none;}
+.filter-group select:focus{border-color:var(--gold);box-shadow:var(--glow);}
+.filter-group::after{content:"▾";position:absolute;right:12px;bottom:13px;font-size:11px;color:var(--gold);pointer-events:none;}
+.filter-group:last-of-type::after{display:none;}
+.range-val{display:flex;justify-content:space-between;font-size:11px;color:var(--gold);margin-top:4px;font-weight:700;}
+.filter-apply{width:100%;padding:12px;border:none;border-radius:11px;margin-top:12px;background:linear-gradient(to bottom,var(--gold-light),var(--gold));color:var(--dark2);font-weight:700;cursor:pointer;font-family:var(--font-body);box-shadow:0 5px 0 #8a6020;transition:all 0.25s var(--ease-spring);}
+.filter-apply:hover{transform:translateY(-3px);box-shadow:0 8px 0 #8a6020,var(--glow);}
+.filter-reset{width:100%;padding:9px;border:1px solid rgba(201,168,76,0.2);border-radius:11px;background:transparent;color:rgba(201,168,76,0.6);font-size:12px;cursor:pointer;margin-top:8px;font-family:var(--font-body);font-weight:700;transition:all 0.2s var(--ease-spring);}
+.filter-reset:hover{background:rgba(201,168,76,0.1);transform:translateY(-2px);}
+
+/* FILTER MODE */
+#filterModeOverlay{display:none;position:absolute;left:-30px;right:-30px;top:-100px;min-height:100vh;background:var(--cream);z-index:50;padding:100px 30px 80px;overflow-y:auto;transform:translateY(30px);opacity:0;transition:all 0.5s var(--ease-apple);}
+#filterModeOverlay.active{display:block;transform:translateY(0);opacity:1;}
+.filter-mode-header{text-align:center;margin-bottom:32px;}
+.filter-mode-eyebrow{font-size:10px;letter-spacing:5px;text-transform:uppercase;color:var(--gold);font-weight:700;margin-bottom:10px;}
+.filter-mode-title{font-family:var(--font-display);font-size:36px;font-weight:700;color:var(--dark);margin-bottom:6px;}
+.filter-mode-title em{color:var(--gold);font-style:italic;}
+.filter-mode-sub{font-size:13px;color:rgba(0,0,0,0.4);font-weight:500;}
+.btn-back-filter{display:inline-flex;align-items:center;gap:8px;background:none;border:1.5px solid rgba(0,0,0,0.12);border-radius:99px;padding:9px 20px;font-size:12px;font-weight:700;cursor:pointer;font-family:var(--font-body);color:var(--dark2);margin-bottom:28px;transition:all 0.25s var(--ease-spring);}
+.btn-back-filter:hover{border-color:var(--gold);color:var(--gold-dim);transform:translateX(-4px);}
+.filter-profile-grid{display:flex;flex-wrap:wrap;gap:24px;justify-content:center;}
+.filter-profile-card{width:300px;background:#fff;border-radius:20px;overflow:hidden;border:1px solid rgba(201,168,76,0.15);box-shadow:0 4px 20px rgba(0,0,0,0.07);opacity:0;transform:translateY(40px);transition:opacity 0.5s var(--ease-apple),transform 0.5s var(--ease-apple),box-shadow 0.3s var(--ease-spring);}
+.filter-profile-card.visible{opacity:1;transform:translateY(0);}
+.filter-profile-card:hover{transform:translateY(-10px) scale(1.02);box-shadow:0 24px 60px rgba(201,168,76,0.25);}
+.fpc-header{background:linear-gradient(135deg,var(--dark),var(--dark3));padding:28px 20px 20px;text-align:center;position:relative;overflow:hidden;}
+.fpc-header::after{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 50% 100%,rgba(201,168,76,0.15),transparent 70%);}
+.fpc-avatar{width:72px;height:72px;border-radius:50%;border:3px solid rgba(201,168,76,0.5);background:linear-gradient(135deg,#2b1d0e,#4a3015);display:flex;align-items:center;justify-content:center;font-family:var(--font-display);font-size:28px;font-weight:700;color:var(--gold);margin:0 auto 12px;box-shadow:0 0 20px rgba(201,168,76,0.3);position:relative;z-index:1;}
+.fpc-name{color:var(--gold);font-family:var(--font-display);font-size:22px;font-weight:700;position:relative;z-index:1;}
+.fpc-type{color:rgba(201,168,76,0.5);font-size:11px;margin-top:3px;font-weight:600;position:relative;z-index:1;}
+.fpc-body{padding:18px 20px 20px;}
+.fpc-desc{font-size:12px;color:rgba(0,0,0,0.5);line-height:1.7;margin-bottom:14px;font-weight:500;}
+.fpc-data-row{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px dashed rgba(201,168,76,0.12);}
+.fpc-data-label{font-size:10px;color:rgba(0,0,0,0.35);text-transform:uppercase;letter-spacing:1px;font-weight:700;}
+.fpc-data-val{font-size:12px;font-weight:700;color:var(--dark);}
+.fpc-tags{display:flex;flex-wrap:wrap;gap:5px;margin:12px 0;}
+.fpc-tag{font-size:10px;padding:3px 10px;border-radius:99px;background:rgba(201,168,76,0.1);color:var(--gold-dim);font-weight:700;}
+.fpc-rating{font-size:12px;color:var(--gold);font-weight:700;margin:8px 0;}
+.fpc-slots{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:10px 0 14px;}
+.fpc-slot{padding:6px 8px;border-radius:8px;font-size:10.5px;font-weight:700;text-align:center;}
+.fpc-slot.free{background:#dcfce7;color:#166534;}
+.fpc-slot.booked{background:#fee2e2;color:#991b1b;}
+.btn-book-fpc{width:100%;padding:12px;border:none;border-radius:11px;background:linear-gradient(to bottom,var(--gold-light),var(--gold));color:var(--dark2);font-weight:700;font-size:13px;cursor:pointer;font-family:var(--font-body);box-shadow:0 5px 0 #a07c30;transition:all 0.25s var(--ease-spring);}
+.btn-book-fpc:hover{transform:translateY(-3px);box-shadow:0 8px 0 #a07c30,var(--glow);}
+.filter-empty-state{text-align:center;padding:60px 20px;}
+.filter-empty-state h3{font-family:var(--font-display);font-size:28px;font-weight:700;color:var(--dark);margin-bottom:8px;}
+.filter-empty-state p{font-size:13px;color:rgba(0,0,0,0.4);font-weight:500;}
+
+/* ============================================================ DEEPTALK SECTION ============================================================ */
+.deeptalk-section{width:100vw;height:100vh;flex-shrink:0;background:linear-gradient(160deg,#0e0a04 0%,#1a1004 60%,#0a0804 100%);position:relative;overflow:hidden;display:flex;flex-direction:column;}
+.deeptalk-section::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 30% 20%,rgba(201,168,76,0.06),transparent 50%),radial-gradient(ellipse at 70% 80%,rgba(201,168,76,0.04),transparent 50%);pointer-events:none;z-index:0;}
+.dt-top-bar{position:relative;z-index:10;display:flex;justify-content:space-between;align-items:center;padding:16px 40px;background:rgba(10,6,0,0.5);backdrop-filter:blur(20px);border-bottom:1px solid rgba(201,168,76,0.12);}
+.dt-title-group{display:flex;flex-direction:column;}
+.dt-title{font-family:var(--font-display);font-size:22px;font-weight:700;background:linear-gradient(to right,#e8cc7a,#c9a84c);-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+.dt-sub{font-size:10px;color:rgba(201,168,76,0.5);font-weight:600;letter-spacing:2px;text-transform:uppercase;}
+.dt-actions{display:flex;align-items:center;gap:10px;}
+.dt-online-count{font-size:11px;color:rgba(255,255,255,0.4);font-weight:600;padding:5px 12px;background:rgba(255,255,255,0.04);border-radius:99px;border:1px solid rgba(255,255,255,0.08);}
+
+/* LOCKED STATE */
+.dt-locked{position:absolute;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:40px;background:rgba(10,6,0,0.85);backdrop-filter:blur(8px);}
+.dt-locked-icon{font-size:52px;margin-bottom:16px;filter:drop-shadow(0 0 20px rgba(201,168,76,0.4));}
+.dt-locked-title{font-family:var(--font-display);font-size:32px;font-weight:700;color:#fff;margin-bottom:8px;}
+.dt-locked-title em{color:var(--gold);font-style:italic;}
+.dt-locked-sub{font-size:13px;color:rgba(255,255,255,0.45);line-height:1.7;max-width:360px;font-weight:500;}
+
+/* DEEPTALK FEED */
+.dt-body{flex:1;display:flex;gap:0;overflow:hidden;position:relative;z-index:1;}
+.dt-feed{flex:1;overflow-y:auto;padding:20px 24px;display:flex;flex-direction:column;gap:0;scrollbar-width:thin;scrollbar-color:rgba(201,168,76,0.2) transparent;}
+.dt-feed::-webkit-scrollbar{width:4px;}
+.dt-feed::-webkit-scrollbar-thumb{background:rgba(201,168,76,0.2);border-radius:99px;}
+
+/* POST */
+.dt-post{margin-bottom:16px;animation:postSlide 0.4s var(--ease-spring);}
+@keyframes postSlide{from{opacity:0;transform:translateY(20px);}to{opacity:1;transform:translateY(0);}}
+.dt-post-header{display:flex;align-items:center;gap:10px;margin-bottom:8px;}
+.dt-avatar{width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,#2b1d0e,#4a3015);border:2px solid rgba(201,168,76,0.3);display:flex;align-items:center;justify-content:center;font-family:var(--font-display);font-size:14px;font-weight:700;color:var(--gold);flex-shrink:0;}
+.dt-avatar.admin-avatar{background:linear-gradient(135deg,var(--gold),var(--gold-dim));border-color:var(--gold);}
+.dt-avatar.admin-avatar span{color:var(--dark);font-size:13px;}
+.dt-username{font-size:13px;font-weight:700;color:#fff;}
+.dt-admin-badge{display:inline-flex;align-items:center;gap:4px;font-size:10px;font-weight:700;color:var(--gold);background:rgba(201,168,76,0.12);border:1px solid rgba(201,168,76,0.3);padding:2px 8px;border-radius:99px;margin-left:6px;}
+.dt-admin-badge .checkmark{color:var(--gold);font-size:11px;}
+.dt-time{font-size:10px;color:rgba(255,255,255,0.3);font-weight:500;margin-left:auto;}
+.dt-post-bubble{background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.08);border-radius:0 16px 16px 16px;padding:14px 16px;max-width:85%;margin-left:46px;position:relative;}
+.dt-post.own-post .dt-post-bubble{background:rgba(201,168,76,0.08);border-color:rgba(201,168,76,0.2);border-radius:16px 0 16px 16px;margin-left:auto;margin-right:0;}
+.dt-post.own-post .dt-post-header{flex-direction:row-reverse;}
+.dt-post.own-post .dt-time{margin-left:0;margin-right:auto;}
+.dt-post.admin-post .dt-post-bubble{background:rgba(201,168,76,0.06);border-color:rgba(201,168,76,0.25);}
+.dt-post-text{font-size:13px;color:rgba(255,255,255,0.82);line-height:1.7;font-weight:500;word-break:break-word;}
+.dt-post-actions{display:flex;align-items:center;gap:12px;margin-top:8px;margin-left:46px;}
+.dt-post.own-post .dt-post-actions{margin-left:0;margin-right:0;justify-content:flex-end;}
+.dt-btn-reply,.dt-btn-like{background:none;border:none;font-size:11px;color:rgba(255,255,255,0.3);cursor:pointer;font-family:var(--font-body);font-weight:600;transition:0.2s;display:flex;align-items:center;gap:4px;padding:3px 6px;border-radius:6px;}
+.dt-btn-reply:hover{color:var(--gold);background:rgba(201,168,76,0.1);}
+.dt-btn-like:hover{color:#f87171;background:rgba(248,113,113,0.1);}
+.dt-btn-like.liked{color:#f87171;}
+.dt-like-count{font-size:10px;}
+
+/* REPLY */
+.dt-reply-thread{margin-left:46px;margin-top:-8px;margin-bottom:0;border-left:2px solid rgba(201,168,76,0.15);padding-left:14px;}
+.dt-reply{margin-bottom:10px;animation:postSlide 0.3s var(--ease-spring);}
+.dt-reply-bubble{background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.06);border-radius:12px;padding:10px 14px;font-size:12px;color:rgba(255,255,255,0.7);line-height:1.6;}
+.dt-reply-header{display:flex;align-items:center;gap:8px;margin-bottom:6px;}
+.dt-reply-avatar{width:26px;height:26px;border-radius:50%;background:linear-gradient(135deg,#2b1d0e,#4a3015);border:1.5px solid rgba(201,168,76,0.2);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:var(--gold);font-family:var(--font-display);flex-shrink:0;}
+.dt-reply-avatar.admin-reply-av{background:linear-gradient(135deg,var(--gold),var(--gold-dim));}
+.dt-reply-avatar.admin-reply-av span{color:var(--dark);}
+.dt-reply-name{font-size:11px;font-weight:700;color:rgba(255,255,255,0.7);}
+.dt-reply-time{font-size:9px;color:rgba(255,255,255,0.25);margin-left:auto;}
+
+/* REPLY TO INDICATOR */
+.dt-replying-to-banner{display:none;background:rgba(201,168,76,0.08);border:1px solid rgba(201,168,76,0.2);border-radius:10px 10px 0 0;padding:8px 14px;font-size:11px;color:var(--gold);font-weight:600;}
+.dt-replying-to-banner.visible{display:flex;align-items:center;gap:8px;}
+.dt-replying-to-banner button{background:none;border:none;color:rgba(201,168,76,0.5);cursor:pointer;font-size:14px;margin-left:auto;}
+
+/* INPUT BAR */
+.dt-input-area{position:relative;z-index:5;padding:14px 24px;background:rgba(10,6,0,0.7);backdrop-filter:blur(20px);border-top:1px solid rgba(201,168,76,0.12);}
+.dt-input-wrap{display:flex;gap:10px;align-items:flex-end;}
+.dt-textarea{flex:1;padding:11px 16px;background:rgba(255,255,255,0.05);border:1px solid rgba(201,168,76,0.2);border-radius:14px;color:#fff;font-size:13px;font-family:var(--font-body);font-weight:500;outline:none;resize:none;min-height:44px;max-height:120px;transition:0.2s;line-height:1.5;}
+.dt-textarea:focus{border-color:var(--gold);background:rgba(201,168,76,0.05);}
+.dt-textarea::placeholder{color:rgba(255,255,255,0.2);}
+.dt-send-btn{width:44px;height:44px;border-radius:12px;border:none;background:linear-gradient(135deg,var(--gold-light),var(--gold));color:var(--dark);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;box-shadow:0 4px 0 #8a6020;transition:all 0.25s var(--ease-spring);}
+.dt-send-btn:hover{transform:translateY(-3px);box-shadow:0 7px 0 #8a6020,var(--glow);}
+.dt-send-btn:disabled{opacity:0.3;cursor:not-allowed;transform:none;}
+.dt-char-count{font-size:10px;color:rgba(255,255,255,0.2);text-align:right;margin-top:4px;font-weight:600;}
+
+/* GUEST LOCKED BANNER */
+.dt-guest-lock-banner{padding:14px 24px;background:rgba(201,168,76,0.06);border-top:1px solid rgba(201,168,76,0.12);text-align:center;font-size:12px;color:rgba(201,168,76,0.6);font-weight:600;}
+.dt-guest-lock-banner span{color:var(--gold);}
+
+/* EXPORT BTN */
+.btn-export{display:inline-flex;align-items:center;gap:8px;padding:9px 18px;border-radius:99px;border:1.5px solid rgba(22,163,74,0.4);background:rgba(22,163,74,0.08);color:#16a34a;font-size:12px;font-weight:700;cursor:pointer;font-family:var(--font-body);transition:all 0.3s var(--ease-spring);}
+.btn-export:hover{background:rgba(22,163,74,0.15);transform:translateY(-3px);box-shadow:0 8px 20px rgba(22,163,74,0.2);}
+
+/* NAV FLOAT */
+.nav-float{position:fixed;bottom:22px;right:22px;display:flex;gap:8px;z-index:1000;}
+.btn-nav{width:48px;height:48px;border-radius:50%;border:1px solid rgba(201,168,76,0.3);cursor:pointer;background:rgba(201,168,76,0.15);backdrop-filter:blur(10px);color:var(--gold);font-size:18px;font-weight:700;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 0 rgba(201,168,76,0.3);transition:all 0.3s var(--ease-spring);}
+.btn-nav:hover{background:rgba(201,168,76,0.3);transform:translateY(-4px) scale(1.1);box-shadow:0 8px 0 rgba(201,168,76,0.2),var(--glow);}
+.btn-nav:active{transform:translateY(2px) scale(0.95);}
+
+/* MODALS */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.5);backdrop-filter:blur(8px);z-index:5000;display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity 0.3s var(--ease-apple);}
+.modal-overlay.show{opacity:1;pointer-events:all;}
+.booking-modal,.slot-modal{border-radius:22px;overflow:hidden;background:var(--cream);box-shadow:0 30px 60px rgba(0,0,0,0.35),var(--glow);transform:scale(0.88) translateY(24px);transition:transform 0.4s var(--ease-spring),opacity 0.3s;opacity:0;}
+.booking-modal{width:360px;max-height:92vh;overflow-y:auto;}
+.slot-modal{width:340px;}
+.modal-overlay.show .booking-modal,.modal-overlay.show .slot-modal{transform:scale(1) translateY(0);opacity:1;}
+.modal-header{background:linear-gradient(135deg,var(--dark),var(--dark3));padding:22px 24px 18px;text-align:center;}
+.modal-header::after{content:'';display:block;width:40px;height:2px;background:linear-gradient(to right,var(--gold-light),var(--gold));margin:10px auto 0;border-radius:99px;}
+.modal-header h3{color:var(--gold);font-family:var(--font-display);font-size:18px;font-weight:700;letter-spacing:2px;}
+.modal-header p{color:rgba(201,168,76,0.5);font-size:11px;margin-top:3px;font-weight:600;}
+.modal-body{padding:22px 24px;}
+.booking-code{text-align:center;background:var(--dark2);border-radius:12px;padding:14px;margin-bottom:18px;}
+.booking-code span{display:block;font-size:10px;color:rgba(201,168,76,0.5);letter-spacing:2px;margin-bottom:4px;font-weight:700;}
+.booking-code strong{font-family:var(--font-display);font-size:24px;font-weight:700;color:var(--gold);letter-spacing:4px;}
+.nota-table{width:100%;font-size:12.5px;border-collapse:collapse;margin-bottom:18px;}
+.nota-table td{padding:7px 4px;color:var(--dark3);font-weight:600;}
+.nota-table td:first-child{color:rgba(0,0,0,0.4);width:110px;}
+.nota-table tr{border-bottom:1px dashed rgba(201,168,76,0.2);}
+.nota-table tr:last-child{border-bottom:none;}
+.nota-divider{border:none;border-top:1.5px dashed rgba(201,168,76,0.25);margin:0 -24px 18px;position:relative;}
+.nota-divider::before,.nota-divider::after{content:'';position:absolute;top:-7px;width:13px;height:13px;border-radius:50%;background:var(--cream);}
+.nota-divider::before{left:-6px;}.nota-divider::after{right:-6px;}
+.btn-lanjut{width:100%;padding:13px;border:none;border-radius:11px;background:linear-gradient(to bottom,var(--gold-light),var(--gold));color:var(--dark2);font-weight:700;font-size:13px;cursor:pointer;font-family:var(--font-body);box-shadow:0 6px 0 #a07c30;transition:all 0.25s var(--ease-spring);}
+.btn-lanjut:hover{transform:translateY(-3px);box-shadow:0 9px 0 #a07c30,var(--glow);}
+.btn-cancel{width:100%;padding:10px;border:1px solid rgba(201,168,76,0.3);border-radius:11px;background:transparent;color:rgba(0,0,0,0.4);font-size:12px;cursor:pointer;margin-top:8px;font-family:var(--font-body);font-weight:700;transition:all 0.2s var(--ease-spring);}
+.btn-cancel:hover{background:rgba(201,168,76,0.08);transform:translateY(-2px);}
+.contact-title{font-size:12px;color:rgba(0,0,0,0.5);text-align:center;margin-bottom:14px;line-height:1.6;font-weight:600;}
+.contact-buttons{display:flex;flex-direction:column;gap:9px;}
+.contact-btn{display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:13px;border:none;cursor:pointer;font-size:12px;font-weight:700;text-decoration:none;color:white;font-family:var(--font-body);position:relative;overflow:hidden;transition:all 0.3s var(--ease-spring);}
+.contact-btn:hover{transform:translateY(-4px) scale(1.02);box-shadow:0 10px 25px rgba(0,0,0,0.25);}
+.contact-btn.wa{background:linear-gradient(135deg,#25D366,#128C7E);}
+.contact-btn.dc{background:linear-gradient(135deg,#5865F2,#404EED);}
+.contact-btn-icon{width:26px;height:26px;border-radius:7px;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,0.2);font-size:13px;flex-shrink:0;}
+.contact-btn-info{text-align:left;}
+.contact-btn-info span{display:block;font-size:10px;opacity:0.75;font-weight:600;}
+.btn-back{display:flex;align-items:center;gap:6px;background:none;border:none;color:rgba(0,0,0,0.4);font-size:12px;cursor:pointer;padding:0;margin-bottom:14px;font-family:var(--font-body);font-weight:700;transition:all 0.2s var(--ease-spring);}
+.btn-back:hover{color:var(--dark);transform:translateX(-4px);}
+.slot-form-body{padding:22px 24px;}
+.slot-form-body label{font-size:11px;color:rgba(0,0,0,0.4);letter-spacing:1px;text-transform:uppercase;display:block;margin-bottom:6px;font-weight:700;}
+.slot-form-body input[type=time]{width:100%;padding:10px 14px;border-radius:10px;border:1px solid rgba(201,168,76,0.25);background:#fff;font-size:15px;font-weight:700;color:var(--dark);outline:none;margin-bottom:14px;font-family:var(--font-body);transition:0.2s;}
+.slot-form-body input[type=time]:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(201,168,76,0.2);}
+
+/* RATING MODAL */
+.rating-modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.55);backdrop-filter:blur(8px);z-index:6000;display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:0.3s;}
+.rating-modal-overlay.show{opacity:1;pointer-events:all;}
+.rating-modal{width:340px;border-radius:22px;background:var(--cream);box-shadow:0 30px 60px rgba(0,0,0,0.35),var(--glow);transform:scale(0.88) translateY(24px);transition:transform 0.4s var(--ease-spring),opacity 0.3s;opacity:0;overflow:hidden;}
+.rating-modal-overlay.show .rating-modal{transform:scale(1) translateY(0);opacity:1;}
+.rating-header{background:linear-gradient(135deg,var(--dark),var(--dark3));padding:20px 24px;text-align:center;}
+.rating-header h3{color:var(--gold);font-family:var(--font-display);font-size:17px;font-weight:700;letter-spacing:1px;}
+.rating-header p{color:rgba(201,168,76,0.5);font-size:11px;margin-top:3px;font-weight:600;}
+.rating-body{padding:22px 24px;}
+.rating-talent-name{font-family:var(--font-display);font-size:22px;font-weight:700;color:var(--dark);text-align:center;margin-bottom:6px;}
+.rating-notif-hint{font-size:11px;color:rgba(0,0,0,0.4);text-align:center;margin-bottom:16px;font-weight:500;}
+.stars-row{display:flex;justify-content:center;gap:8px;margin-bottom:18px;}
+.star{font-size:28px;cursor:pointer;filter:grayscale(1);opacity:0.3;transition:all 0.2s var(--ease-spring);}
+.star.active,.star:hover{filter:grayscale(0);opacity:1;transform:scale(1.2) rotate(-5deg);}
+.rating-textarea{width:100%;min-height:80px;border-radius:10px;border:1px solid rgba(201,168,76,0.2);padding:11px;font-size:12.5px;font-weight:600;color:var(--dark);resize:vertical;outline:none;background:#fff;font-family:var(--font-body);}
+.rating-textarea:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(201,168,76,0.15);}
+.rating-label{font-size:11px;color:rgba(0,0,0,0.4);margin-bottom:7px;display:block;text-transform:uppercase;letter-spacing:1px;font-weight:700;}
+.btn-submit-rating{width:100%;padding:12px;border:none;border-radius:11px;margin-top:13px;background:linear-gradient(to bottom,var(--gold-light),var(--gold));color:var(--dark2);font-weight:700;cursor:pointer;font-family:var(--font-body);box-shadow:0 5px 0 #a07c30;transition:all 0.25s var(--ease-spring);}
+.btn-submit-rating:hover{transform:translateY(-3px);box-shadow:0 8px 0 #a07c30,var(--glow);}
+.rating-skip{width:100%;padding:8px;border:1px solid rgba(201,168,76,0.2);border-radius:11px;background:transparent;color:rgba(0,0,0,0.35);font-size:12px;cursor:pointer;margin-top:8px;font-family:var(--font-body);font-weight:700;transition:all 0.2s var(--ease-spring);}
+.rating-skip:hover{background:rgba(201,168,76,0.08);transform:translateY(-2px);}
+.rating-thanks{text-align:center;padding:10px 0 4px;}
+.rating-thanks .emoji-big{font-size:36px;margin-bottom:10px;}
+.rating-thanks p{font-size:12.5px;color:rgba(0,0,0,0.5);line-height:1.7;font-weight:600;}
+
+/* TOAST */
+.toast{position:fixed;bottom:78px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--dark);color:var(--gold);padding:10px 22px;border-radius:99px;font-size:12.5px;font-weight:700;opacity:0;z-index:9999;pointer-events:none;white-space:nowrap;box-shadow:var(--glow);transition:all 0.4s var(--ease-spring);}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+.toast.hide-toast{opacity:0;transform:translateX(-50%) translateY(10px);}
+
+/* SYNC */
+.sync-indicator{position:fixed;bottom:78px;left:22px;z-index:9998;font-size:10px;font-weight:700;letter-spacing:1px;color:rgba(201,168,76,0.5);display:flex;align-items:center;gap:5px;opacity:0;transition:opacity 0.3s;}
+.sync-indicator.show{opacity:1;}
+.sync-dot{width:5px;height:5px;border-radius:50%;background:var(--gold);animation:pulseDot 1.5s infinite;}
+</style>
+</head>
+<body>
+
+<div class="page-curtain" id="pageCurtain"></div>
+
+<!-- ============================================================ LOGIN ============================================================ -->
+<div id="loginScreen">
+  <div class="login-wrap">
+    <div class="login-logo">NIM Studio</div>
+    <h1 class="login-title">Masuk ke <em>Quiet Kampus</em></h1>
+    <p class="login-sub">Platform konsultasi non-profesional sebagai teman keseharianmu</p>
+
+    <div id="loginChoice" class="login-cards">
+      <div class="login-card" onclick="showNameEntry()">
+        <div class="login-card-title">Masuk sebagai Pengunjung</div>
+        <div class="login-card-desc">Lihat talent, jadwal, dan booking langsung</div>
+        <span class="login-card-arrow">›</span>
+      </div>
+      <div class="login-card" onclick="showCodeEntry()">
+        <div class="login-card-title">Masuk sebagai Talent</div>
+        <div class="login-card-desc">Gunakan kode khusus untuk edit jadwalmu</div>
+        <span class="login-card-arrow">›</span>
+      </div>
+      <div class="login-card" onclick="showAdminCodeEntry()">
+        <div class="login-card-title">Masuk sebagai Admin</div>
+        <div class="login-card-desc">Akses penuh + centang emas di Deeptalk</div>
+        <span class="login-card-arrow">›</span>
+      </div>
+    </div>
+
+    <!-- Name entry for guests -->
+    <div class="name-entry" id="nameEntry">
+      <div class="name-label">Siapa namamu?</div>
+      <input class="name-input" id="nameInput" type="text" placeholder="Masukkan nama panggilanmu" maxlength="20" autocomplete="off">
+      <div class="name-error" id="nameError"></div>
+      <button class="btn-enter" onclick="enterAsGuest()">Masuk ›</button>
+      <br><button class="btn-back-login" onclick="showChoice()">← Kembali</button>
+    </div>
+
+    <!-- Talent code entry -->
+    <div class="code-entry" id="codeEntry">
+      <div class="code-label">Kode Talent</div>
+      <input class="code-input" id="codeInput" type="text" placeholder="Kode rahasia kamu" maxlength="12" autocomplete="off">
+      <div class="code-error" id="codeError"></div>
+      <button class="btn-enter" onclick="verifyCode()">Masuk ›</button>
+      <br><button class="btn-back-login" onclick="showChoice()">← Kembali</button>
+    </div>
+
+    <!-- Admin code entry -->
+    <div class="code-entry" id="adminCodeEntry" style="display:none;">
+      <div class="code-label">Kode Admin</div>
+      <input class="code-input" id="adminCodeInput" type="password" placeholder="Kode admin rahasia" maxlength="16" autocomplete="off">
+      <div class="code-error" id="adminCodeError"></div>
+      <button class="btn-enter" onclick="verifyAdmin()">Masuk ›</button>
+      <br><button class="btn-back-login" onclick="showChoice()">← Kembali</button>
+    </div>
+
+    <div class="login-hint">Kode unik diberikan langsung oleh admin NIM Studio kepada setiap talent & admin.</div>
+  </div>
+</div>
+
+<!-- ============================================================ WELCOME OVERLAY ============================================================ -->
+<div id="welcomeOverlay">
+  <div class="welcome-card">
+    <span class="welcome-emoji" id="welcomeEmoji">👋</span>
+    <div class="welcome-eyebrow">Selamat Datang</div>
+    <div class="welcome-title" id="welcomeTitle">Hai, <em id="welcomeName">Kamu</em>!</div>
+    <div class="welcome-sub" id="welcomeSub">Senang kamu hadir di Quiet Kampus. Silahkan jelajahi talent kami dan booking sesi yang kamu mau!</div>
+    <button class="btn-welcome" onclick="closeWelcome()">Yuk Mulai Jelajah ›</button>
+  </div>
+</div>
+
+<!-- ============================================================ PUSH BANNER ============================================================ -->
+<div id="pushBanner">
+  <div class="push-banner-text"><strong>🔔 Aktifkan notifikasi</strong> agar kamu dapat reminder rating setelah sesi selesai</div>
+  <button class="btn-push-allow" onclick="requestPushPermission()">Izinkan</button>
+  <button class="btn-push-deny" onclick="dismissPushBanner()">Nanti</button>
+</div>
+
+<!-- ============================================================ FILTER PANEL ============================================================ -->
+<div class="filter-panel" id="filterPanel">
+  <div class="filter-header">
+    <h3>Filter Talent</h3>
+    <div class="close-filter" onclick="closeFilter()">✕</div>
+  </div>
+  <div class="filter-group">
+    <label>Tipe Suara</label>
+    <select id="f-type"><option value="">Semua</option><option value="cute">Cute & Energetic</option><option value="soft">Soft & Calm</option><option value="deep">Deep & Cool</option><option value="warm">Warm & Reliable</option></select>
+  </div>
+  <div class="filter-group">
+    <label>Hobi</label>
+    <select id="f-hobby"><option value="">Semua</option><option value="anime">Anime</option><option value="game">Game</option><option value="musik">Musik</option><option value="olahraga">Olahraga</option></select>
+  </div>
+  <div class="filter-group">
+    <label>Pendidikan</label>
+    <select id="f-edu"><option value="">Semua</option><option value="sma">SMA</option><option value="kuliah">Kuliah</option></select>
+  </div>
+  <div class="filter-group" style="margin-bottom:0;">
+    <label>Rating Minimal: <span id="ratingVal">0</span></label>
+    <input type="range" id="f-rating" min="0" max="5" step="0.5" value="0" oninput="document.getElementById('ratingVal').textContent=this.value" style="accent-color:var(--gold);width:100%;">
+    <div class="range-val"><span>0</span><span>5</span></div>
+  </div>
+  <button class="filter-apply" onclick="applyFilter()">Tampilkan Kandidat</button>
+  <button class="filter-reset" onclick="resetFilter()">Reset Filter</button>
+</div>
+
+<!-- ============================================================ MAIN APP ============================================================ -->
+<div id="app">
+<div class="viewport">
+<div class="container" id="slider">
+
+<!-- HOME -->
+<section class="home active" id="section-0">
+  <div class="top-bar">
+    <div class="top-logo" onclick="goTo(0)">NIM STUDIO</div>
+    <div class="top-right">
+      <div class="user-badge" id="homeBadge"><div class="user-badge-dot"></div><span id="homeBadgeText">Pengunjung</span></div>
+      <span class="dots" onclick="toggleMenu('menuHome')">···</span>
+      <div class="menu" id="menuHome">
+        <button onclick="menuNav(0,'menuHome')">Home</button>
+        <button onclick="menuNav(1,'menuHome')">About</button>
+        <button onclick="menuNav(2,'menuHome')">Booking</button>
+        <button onclick="menuNav(3,'menuHome')">Deeptalk</button>
+        <button class="menu-logout" onclick="doLogout()">Keluar</button>
+      </div>
+    </div>
+  </div>
+  <div class="hero">
+    <div class="hero-eyebrow reveal-item reveal-d0">NIM VOICE STUDIO</div>
+    <h1 class="reveal-item reveal-d1">Welcome to<br><em>Quiet Kampus</em></h1>
+    <p class="reveal-item reveal-d2">Layanan konsultasi non-profesional — hadir sebagai teman sehari-hari yang bisa didengar.</p>
+    <div class="hero-cta reveal-item reveal-d3">
+      <button class="btn-hero" onclick="addRipple(event,this);goTo(2)">Lihat Talent</button>
+      &nbsp;
+      <button class="btn-hero" style="background:linear-gradient(135deg,rgba(201,168,76,0.2),rgba(201,168,76,0.1));border:1px solid rgba(201,168,76,0.4);color:var(--gold);box-shadow:none;" onclick="addRipple(event,this);goTo(3)">Ruang Deeptalk</button>
+    </div>
+  </div>
+</section>
+
+<!-- ABOUT -->
+<section class="visi" id="section-1">
+  <div class="top-bar">
+    <div class="top-logo" onclick="goTo(0)">NIM STUDIO</div>
+    <div class="top-right">
+      <span class="dots" onclick="toggleMenu('menuAbout')">···</span>
+      <div class="menu" id="menuAbout">
+        <button onclick="menuNav(0,'menuAbout')">Home</button>
+        <button onclick="menuNav(1,'menuAbout')">About</button>
+        <button onclick="menuNav(2,'menuAbout')">Booking</button>
+        <button onclick="menuNav(3,'menuAbout')">Deeptalk</button>
+        <button class="menu-logout" onclick="doLogout()">Keluar</button>
+      </div>
+    </div>
+  </div>
+  <div class="about-wrapper">
+    <div class="about-top">
+      <div class="about-text-block">
+        <div class="about-eyebrow reveal-item reveal-d0">Our Story</div>
+        <h2 class="about-headline reveal-item reveal-d1">Suara yang <em>Hadir</em><br>di Setiap Momen</h2>
+        <p class="about-desc reveal-item reveal-d2">NIM Studio lahir dari keyakinan sederhana: bahwa suara yang tepat bisa mengubah pengalaman seseorang — dari sebuah karakter menjadi teman sejati, dari sebuah konten menjadi kenangan abadi.</p>
+        <div class="reveal-item reveal-d3"><a href="https://instagram.com/thekindeer_" target="_blank" class="btn-ig">Instagram</a></div>
+      </div>
+      <div class="about-stats-col reveal-item reveal-d2">
+        <div class="stat"><div class="stat-num">50+</div><div class="stat-label">Proyek Selesai</div></div>
+        <div class="stat"><div class="stat-num">3</div><div class="stat-label">Voice Talent</div></div>
+        <div class="stat"><div class="stat-num">4.9</div><div class="stat-label">Rating Rata-rata</div></div>
+      </div>
+    </div>
+    <div class="about-cards">
+      <div class="about-card reveal-item reveal-d1"><div class="card-accent"></div><div class="card-label">Visi</div><div class="card-title">Suara Tanpa Batas</div><div class="card-desc">Menjadi studio suara paling ekspresif di Indonesia — tempat setiap karakter menemukan jiwanya dan setiap kata tersampaikan dengan tulus.</div></div>
+      <div class="about-card reveal-item reveal-d2"><div class="card-accent"></div><div class="card-label">Misi</div><div class="card-title">Kualitas Studio, Hati Talent</div><div class="card-desc">Menghadirkan voice talent yang hangat, ekspresif, dan konsisten — untuk animasi, konten kreatif, dan berbagai kebutuhan audio yang bermakna.</div></div>
+      <div class="about-card reveal-item reveal-d3"><div class="card-accent"></div><div class="card-label">Nilai</div><div class="card-title">Hangat & Kolaboratif</div><div class="card-desc">Proses yang menyenangkan menghasilkan output terbaik. Setiap klien bukan sekadar order — mereka adalah kolaborator dan bagian dari cerita.</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- BOOKING -->
+<section class="booking" id="section-2">
+  <div class="top-bar" style="position:relative;">
+    <div class="top-logo" onclick="goTo(0)">NIM STUDIO</div>
+    <div class="top-right">
+      <span class="dots" onclick="toggleMenu('menuBook')">···</span>
+      <div class="menu" id="menuBook">
+        <button onclick="menuNav(0,'menuBook')">Home</button>
+        <button onclick="menuNav(1,'menuBook')">About</button>
+        <button onclick="menuNav(2,'menuBook')">Booking</button>
+        <button onclick="menuNav(3,'menuBook')">Deeptalk</button>
+        <button class="menu-logout" onclick="doLogout()">Keluar</button>
+      </div>
+    </div>
+  </div>
+  <div class="booking-inner" style="position:relative;">
+    <div id="normalBookingView">
+      <h2 class="reveal-item reveal-d0">Booking Talent</h2>
+      <p class="booking-sub reveal-item reveal-d1">Pilih sesi yang tersedia dan konfirmasi via WhatsApp atau Discord</p>
+      <div id="talentAccessNote" class="talent-access-note"><span id="talentAccessText"></span></div>
+      <div class="search-box reveal-item reveal-d1"><input type="text" id="searchInput" placeholder="Cari nama talent..."></div>
+      <div class="filter-controls reveal-item reveal-d2">
+        <button class="filter-toggle" onclick="addRipple(event,this);openFilter()">Filter Talent</button>
+        <button class="btn-export" id="exportBtn" onclick="exportToExcel()" style="display:none;">⬇ Export Excel</button>
+      </div>
+      <div style="display:flex;gap:20px;flex-wrap:wrap;justify-content:center;">
+        <div class="booking-container" id="bookingContainer">
+          <!-- FIKA -->
+          <div class="booking-card reveal-item reveal-d1" data-name="fika" data-type="cute" data-hobby="anime" data-edu="kuliah">
+            <div class="card-avatar-wrap"><div class="card-avatar">F</div></div>
+            <div class="card-body">
+              <h3>Fika</h3><p>Voice Actor — Cute &amp; Energetic</p>
+              <div id="own-badge-Fika" class="own-card-badge">Kartu Kamu</div>
+              <div class="card-rating" id="rating-display-Fika">Belum ada rating</div>
+              <div class="card-profile" id="profile-Fika"></div>
+              <div class="schedule" id="schedule-Fika"></div>
+              <div id="slot-edit-bar-Fika" class="slot-edit-bar">Mode Edit Aktif<br><button class="btn-add-slot" onclick="openAddSlot('Fika')">+ Tambah Sesi</button></div>
+              <div id="wa-warning-Fika" class="wa-warning">Pilih dan booking jam sesi dulu ya! Kalau mau langsung tanya, hubungi admin: <a href="https://wa.me/6285784601521" target="_blank" style="color:var(--gold-dim);font-weight:700;">WA Admin</a></div>
+              <div class="social"><a href="#" onclick="handleDirectContact(event,'Fika','wa')">WA</a><a href="#" onclick="handleDirectContact(event,'Fika','dc')">DC</a></div>
+            </div>
+          </div>
+          <!-- RIN -->
+          <div class="booking-card reveal-item reveal-d2" data-name="rin" data-type="soft" data-hobby="musik" data-edu="sma">
+            <div class="card-avatar-wrap"><div class="card-avatar">R</div></div>
+            <div class="card-body">
+              <h3>Rin</h3><p>Voice Actor — Soft &amp; Calm</p>
+              <div id="own-badge-Rin" class="own-card-badge">Kartu Kamu</div>
+              <div class="card-rating" id="rating-display-Rin">Belum ada rating</div>
+              <div class="card-profile" id="profile-Rin"></div>
+              <div class="schedule" id="schedule-Rin"></div>
+              <div id="slot-edit-bar-Rin" class="slot-edit-bar">Mode Edit Aktif<br><button class="btn-add-slot" onclick="openAddSlot('Rin')">+ Tambah Sesi</button></div>
+              <div id="wa-warning-Rin" class="wa-warning">Pilih dan booking jam sesi dulu ya! Hubungi admin: <a href="https://wa.me/6285784601521" target="_blank" style="color:var(--gold-dim);font-weight:700;">WA Admin</a></div>
+              <div class="social"><a href="#" onclick="handleDirectContact(event,'Rin','wa')">WA</a><a href="#" onclick="handleDirectContact(event,'Rin','dc')">DC</a></div>
+            </div>
+          </div>
+          <!-- KAI -->
+          <div class="booking-card reveal-item reveal-d3" data-name="kai" data-type="deep" data-hobby="game" data-edu="kuliah">
+            <div class="card-avatar-wrap"><div class="card-avatar">K</div></div>
+            <div class="card-body">
+              <h3>Kai</h3><p>Voice Actor — Deep &amp; Cool</p>
+              <div id="own-badge-Kai" class="own-card-badge">Kartu Kamu</div>
+              <div class="card-rating" id="rating-display-Kai">Belum ada rating</div>
+              <div class="card-profile" id="profile-Kai"></div>
+              <div class="schedule" id="schedule-Kai"></div>
+              <div id="slot-edit-bar-Kai" class="slot-edit-bar">Mode Edit Aktif<br><button class="btn-add-slot" onclick="openAddSlot('Kai')">+ Tambah Sesi</button></div>
+              <div id="wa-warning-Kai" class="wa-warning">Pilih dan booking jam sesi dulu ya! Hubungi admin: <a href="https://wa.me/6285784601521" target="_blank" style="color:var(--gold-dim);font-weight:700;">WA Admin</a></div>
+              <div class="social"><a href="#" onclick="handleDirectContact(event,'Kai','wa')">WA</a><a href="#" onclick="handleDirectContact(event,'Kai','dc')">DC</a></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <!-- EMERGENCY -->
+      <div class="emergency-section" id="emergencySection">
+        <div class="emergency-title-wrap"><div class="emergency-label">Bantuan Segera</div><div class="emergency-headline">Staff Emergency</div><div class="emergency-sub">Hubungi langsung jika ada kendala atau kebutuhan mendesak</div><div class="emergency-divider"></div></div>
+        <div class="emergency-cards" id="emergencyCards"></div>
+      </div>
+    </div>
+    <!-- FILTER OVERLAY -->
+    <div id="filterModeOverlay">
+      <button class="btn-back-filter" onclick="exitFilterMode()">← Kembali ke Semua Talent</button>
+      <div class="filter-mode-header"><div class="filter-mode-eyebrow">Hasil Pencarian</div><div class="filter-mode-title">Kandidat <em>Untukmu</em></div><div class="filter-mode-sub" id="filterModeSubtext">Berdasarkan preferensi yang kamu pilih</div></div>
+      <div class="filter-profile-grid" id="filterProfileGrid"></div>
+    </div>
+  </div>
+</section>
+
+<!-- DEEPTALK -->
+<section class="deeptalk-section" id="section-3">
+  <div class="dt-top-bar">
+    <div>
+      <div class="top-logo" onclick="goTo(0)" style="font-size:18px;">NIM STUDIO</div>
+    </div>
+    <div class="dt-title-group" style="text-align:center;">
+      <div class="dt-title">Ruang Deeptalk</div>
+      <div class="dt-sub">Ceritakan apa saja</div>
+    </div>
+    <div class="dt-actions">
+      <div class="dt-online-count" id="dtOnlineCount">— online</div>
+      <span class="dots" onclick="toggleMenu('menuDT')">···</span>
+      <div class="menu" id="menuDT">
+        <button onclick="menuNav(0,'menuDT')">Home</button>
+        <button onclick="menuNav(1,'menuDT')">About</button>
+        <button onclick="menuNav(2,'menuDT')">Booking</button>
+        <button onclick="menuNav(3,'menuDT')">Deeptalk</button>
+        <button class="menu-logout" onclick="doLogout()">Keluar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- LOCKED for guests who haven't booked -->
+  <div class="dt-locked" id="dtLocked">
+    <div class="dt-locked-icon">🔒</div>
+    <div class="dt-locked-title">Ruang <em>Deeptalk</em></div>
+    <div class="dt-locked-sub">Ruang ini hanya bisa dibaca oleh pengunjung yang sudah pernah booking. Lakukan booking terlebih dahulu untuk bisa membaca curhatan di sini.</div>
+  </div>
+
+  <!-- FEED -->
+  <div class="dt-body" id="dtBody" style="display:none;">
+    <div class="dt-feed" id="dtFeed">
+      <!-- Posts rendered here -->
+    </div>
+  </div>
+
+  <!-- INPUT for logged-in guests who have booked OR admin/talent -->
+  <div id="dtInputSection" style="display:none;">
+    <div class="dt-replying-to-banner" id="dtReplyBanner">
+      <span id="dtReplyLabel">Membalas: —</span>
+      <button onclick="cancelReply()">✕</button>
+    </div>
+    <div class="dt-input-area">
+      <div class="dt-input-wrap">
+        <textarea class="dt-textarea" id="dtTextarea" placeholder="Ceritakan apapun yang kamu rasakan..." rows="1" oninput="autoResizeDT(this);updateCharCount()" maxlength="500"></textarea>
+        <button class="dt-send-btn" id="dtSendBtn" onclick="sendPost()">➤</button>
+      </div>
+      <div class="dt-char-count" id="dtCharCount">0 / 500</div>
+    </div>
+  </div>
+
+  <!-- Read-only banner for guests who have booked but can't reply unless they booked -->
+  <div id="dtGuestLockBanner" class="dt-guest-lock-banner" style="display:none;">
+    Kamu bisa membaca curhatan di sini karena sudah booking. <span>Booking lagi untuk bisa ikut membalas!</span>
+  </div>
+</section>
+
+</div><!-- /container -->
+</div><!-- /viewport -->
+</div><!-- /app -->
+
+<!-- NAV FLOAT -->
+<div class="nav-float">
+  <button class="btn-nav" onclick="addRipple(event,this);back()">←</button>
+  <button class="btn-nav" onclick="addRipple(event,this);next()">→</button>
+</div>
+
+<div class="sync-indicator" id="syncIndicator"><div class="sync-dot"></div><span>Sinkronisasi...</span></div>
+
+<!-- BOOKING MODAL -->
+<div class="modal-overlay" id="bookingOverlay" onclick="handleOverlayClick(event)">
+  <div class="booking-modal" id="bookingModal">
+    <div class="modal-header"><h3>NOTA BOOKING</h3><p>NIM Voice Studio</p></div>
+    <div class="modal-body">
+      <div id="stepNota">
+        <div class="booking-code"><span>KODE BOOKING</span><strong id="modalCode">—</strong></div>
+        <table class="nota-table">
+          <tr><td>Nama</td><td id="modalNama">—</td></tr>
+          <tr><td>Talent</td><td id="modalTalent">—</td></tr>
+          <tr><td>Sesi</td><td id="modalSesi">—</td></tr>
+          <tr><td>Tanggal</td><td id="modalTanggal">—</td></tr>
+          <tr><td>Status</td><td><span style="color:#16a34a;font-weight:700;">Tersedia</span></td></tr>
+        </table>
+        <hr class="nota-divider">
+        <p style="font-size:11px;color:rgba(0,0,0,0.35);text-align:center;margin-bottom:16px;line-height:1.7;font-weight:600;">Simpan kode ini. Lanjutkan untuk menghubungi talent dan konfirmasi jadwalmu.</p>
+        <button class="btn-lanjut" onclick="addRipple(event,this);goToContact()">Lanjutkan</button>
+        <button class="btn-cancel" onclick="closeBooking()">Batal</button>
+      </div>
+      <div id="stepContact" style="display:none;">
+        <button class="btn-back" onclick="showStep('nota')">← Kembali</button>
+        <p class="contact-title">Hubungi <strong id="contactTalentName">—</strong> via platform pilihanmu untuk konfirmasi booking <strong id="contactCode">—</strong></p>
+        <div class="contact-buttons" id="contactButtons"></div>
+        <button class="btn-cancel" onclick="closeBooking()" style="margin-top:12px;">Tutup</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SLOT ADD MODAL -->
+<div class="modal-overlay" id="slotOverlay" onclick="handleSlotOverlayClick(event)">
+  <div class="slot-modal">
+    <div class="modal-header"><h3>TAMBAH SESI</h3><p>Edit jadwal kamu</p></div>
+    <div class="slot-form-body">
+      <label>Jam Mulai</label><input type="time" id="slotStart" value="09:00">
+      <label>Jam Selesai</label><input type="time" id="slotEnd" value="10:00">
+      <button class="btn-lanjut" onclick="addRipple(event,this);confirmAddSlot()">Simpan Sesi</button>
+      <button class="btn-cancel" onclick="closeSlotModal()">Batal</button>
+    </div>
+  </div>
+</div>
+
+<!-- SLOT DELETE MODAL -->
+<div class="modal-overlay" id="slotDelOverlay" onclick="handleSlotDelOverlayClick(event)">
+  <div class="slot-modal">
+    <div class="modal-header"><h3>HAPUS SESI</h3><p>Konfirmasi penghapusan</p></div>
+    <div class="slot-form-body">
+      <p style="font-size:13px;color:rgba(0,0,0,0.5);text-align:center;margin-bottom:20px;line-height:1.6;font-weight:600;">Hapus sesi <strong id="slotDelLabel">—</strong>?</p>
+      <button class="btn-lanjut" style="background:linear-gradient(to bottom,#fca5a5,#ef4444);box-shadow:0 5px 0 #b91c1c;" onclick="addRipple(event,this);confirmDeleteSlot()">Hapus Sesi</button>
+      <button class="btn-cancel" onclick="closeSlotDelModal()">Batal</button>
+    </div>
+  </div>
+</div>
+
+<!-- RATING MODAL -->
+<div class="rating-modal-overlay" id="ratingOverlay">
+  <div class="rating-modal">
+    <div class="rating-header"><h3>BERI RATING</h3><p>Sesi kamu sudah selesai!</p></div>
+    <div class="rating-body">
+      <div id="ratingFormContent">
+        <div class="rating-talent-name" id="ratingTalentName">—</div>
+        <div class="rating-notif-hint" id="ratingNotifHint"></div>
+        <div class="stars-row" id="starsRow">
+          <span class="star" data-v="1" onclick="setStar(1)">★</span>
+          <span class="star" data-v="2" onclick="setStar(2)">★</span>
+          <span class="star" data-v="3" onclick="setStar(3)">★</span>
+          <span class="star" data-v="4" onclick="setStar(4)">★</span>
+          <span class="star" data-v="5" onclick="setStar(5)">★</span>
+        </div>
+        <label class="rating-label">Kritik &amp; Saran (opsional)</label>
+        <textarea class="rating-textarea" id="ratingFeedback" placeholder="Bagaimana pengalaman sesimu?"></textarea>
+        <button class="btn-submit-rating" onclick="addRipple(event,this);submitRating()">Kirim Rating</button>
+        <button class="rating-skip" onclick="closeRating()">Lewati</button>
+      </div>
+      <div id="ratingThanks" style="display:none;" class="rating-thanks">
+        <div class="emoji-big">⭐</div>
+        <p>Terima kasih sudah memberi rating!<br>Feedback kamu sangat berarti untuk talent kami.</p>
+        <button class="btn-submit-rating" style="margin-top:16px;" onclick="addRipple(event,this);closeRating()">Tutup</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ============================================================
+// FIREBASE
+// ============================================================
+const FIREBASE_URL='https://kampus-pole-default-rtdb.asia-southeast1.firebasedatabase.app';
+let firebaseAvailable=false;
+async function fbGet(path){try{const r=await fetch(`${FIREBASE_URL}/${path}.json`);if(!r.ok)return null;return await r.json();}catch(e){return null;}}
+async function fbSet(path,data){try{const r=await fetch(`${FIREBASE_URL}/${path}.json`,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});return r.ok;}catch(e){return false;}}
+
+// ============================================================
+// CONSTANTS
+// ============================================================
+const STORAGE_SLOTS='nim_slots_v3';const STORAGE_BOOKED='nim_booked_v3';const STORAGE_RATINGS='nim_ratings_v3';const STORAGE_DT='nim_deeptalk_v1';const STORAGE_BKLOG='nim_booklog_v1';
+const TALENT_CODES={'FIKA-2025':'Fika','RIN-STUDIO':'Rin','KAI-VOICE':'Kai'};
+const ADMIN_CODE='NIM-ADMIN-2025';
+const talentContacts={
+  'Fika':{wa:{href:'https://wa.me/6285784601521',label:'WhatsApp',handle:'+62 857-8460-1521'},dc:{href:'https://discord.gg/amF4gj9ZB',label:'Discord',handle:'Server NIM Studio'}},
+  'Rin':{wa:{href:'https://wa.me/62000000000',label:'WhatsApp',handle:'+62 xxx-xxxx-xxxx'},dc:{href:'https://discord.gg/',label:'Discord',handle:'Server NIM Studio'}},
+  'Kai':{wa:{href:'https://wa.me/62000000000',label:'WhatsApp',handle:'+62 xxx-xxxx-xxxx'},dc:{href:'https://discord.gg/',label:'Discord',handle:'Server NIM Studio'}}
+};
+const talentProfiles={
+  'Fika':{inisial:'F',tipe:'Cute & Energetic',kota:'Bandung',tahunLahir:2003,pendidikan:'Mahasiswi S1',hobi:['Nonton anime','Menggambar','Cosplay'],keahlian:['Character voice','Dubbing','MC online'],deskripsi:'Suara yang ceria dan penuh energi. Cocok untuk karakter genki, MC event, atau teman ngobrol yang menyenangkan.',type:'cute',hobby:'anime',edu:'kuliah'},
+  'Rin':{inisial:'R',tipe:'Soft & Calm',kota:'Yogyakarta',tahunLahir:2005,pendidikan:'Siswi SMA',hobi:['Main musik','Menulis cerpen','Dengerin lofi'],keahlian:['Narasi','Audiobook','Podcast ringan'],deskripsi:'Suara lembut dan menenangkan. Sempurna untuk narasi, audiobook, atau konten yang butuh ketenangan.',type:'soft',hobby:'musik',edu:'sma'},
+  'Kai':{inisial:'K',tipe:'Deep & Cool',kota:'Jakarta',tahunLahir:2002,pendidikan:'Mahasiswa S1',hobi:['Main game RPG','Review gadget','Nonton thriller'],keahlian:['Villain voice','Commercial','Gaming commentary'],deskripsi:'Suara dalam dan berkarakter kuat. Cocok untuk villain, voice over komersial, atau konten gaming.',type:'deep',hobby:'game',edu:'kuliah'}
+};
+const talentData={'Fika':{type:'cute',hobby:'anime',edu:'kuliah'},'Rin':{type:'soft',hobby:'musik',edu:'sma'},'Kai':{type:'deep',hobby:'game',edu:'kuliah'}};
+const emergencyStaff=[{name:'Nara',role:'Emergency Staff — Admin Utama',wa:'https://wa.me/6285784601521'},{name:'Zain',role:'Emergency Staff — Support Teknis',wa:'https://wa.me/6285784601521'}];
+const defaultSlots={
+  'Fika':[{id:'Fika-1200',label:'12.00 - 13.00',start:'12:00',end:'13:00'},{id:'Fika-1400',label:'14.00 - 15.00',start:'14:00',end:'15:00'},{id:'Fika-1600',label:'16.00 - 17.00',start:'16:00',end:'17:00'},{id:'Fika-1900',label:'19.00 - 20.00',start:'19:00',end:'20:00'}],
+  'Rin':[{id:'Rin-1000',label:'10.00 - 11.00',start:'10:00',end:'11:00'},{id:'Rin-1300',label:'13.00 - 14.00',start:'13:00',end:'14:00'},{id:'Rin-1500',label:'15.00 - 16.00',start:'15:00',end:'16:00'},{id:'Rin-2000',label:'20.00 - 21.00',start:'20:00',end:'21:00'}],
+  'Kai':[{id:'Kai-0900',label:'09.00 - 10.00',start:'09:00',end:'10:00'},{id:'Kai-1200',label:'12.00 - 13.00',start:'12:00',end:'13:00'},{id:'Kai-1700',label:'17.00 - 18.00',start:'17:00',end:'18:00'},{id:'Kai-2100',label:'21.00 - 22.00',start:'21:00',end:'22:00'}]
+};
+
+// ============================================================
+// STATE
+// ============================================================
+function loadLocal(key,fb){try{const s=localStorage.getItem(key);return s?JSON.parse(s):fb;}catch(e){return fb;}}
+function saveLocal(key,val){try{localStorage.setItem(key,JSON.stringify(val));}catch(e){}}
+
+const savedSlots=loadLocal(STORAGE_SLOTS,null);
+const talentSlots=savedSlots||{'Fika':[...defaultSlots['Fika']],'Rin':[...defaultSlots['Rin']],'Kai':[...defaultSlots['Kai']]};
+const bookedSlots=new Set(loadLocal(STORAGE_BOOKED,[]));
+const ratingsDB=loadLocal(STORAGE_RATINGS,{Fika:[],Rin:[],Kai:[]});
+let deeptalkPosts=loadLocal(STORAGE_DT,[]);
+let bookingLog=loadLocal(STORAGE_BKLOG,[]);
+const slotTimers={};
+
+let currentUser=null;   // guest name OR talent name OR 'ADMIN'
+let currentRole='guest'; // 'guest' | 'talent' | 'admin'
+let currentTalent='';let currentSesi='';let currentCode='';let currentSlotId='';
+let selectedStar=0;let addSlotTalent='';let deleteSlotId='';
+const sessionBooked=new Set();
+let filterModeActive=false;
+let replyingToId=null;
+let pushPermission=false;
+
+// ============================================================
+// FIREBASE SYNC
+// ============================================================
+function showSyncIndicator(){const el=document.getElementById('syncIndicator');el.classList.add('show');clearTimeout(el._hide);el._hide=setTimeout(()=>el.classList.remove('show'),2000);}
+async function pushToFirebase(){
+  showSyncIndicator();
+  const data={slots:talentSlots,booked:[...bookedSlots],ratings:ratingsDB,deeptalk:deeptalkPosts,booklog:bookingLog,ts:Date.now()};
+  const ok=await fbSet('nim_studio',data);if(ok)firebaseAvailable=true;
+  saveLocal(STORAGE_SLOTS,talentSlots);saveLocal(STORAGE_BOOKED,[...bookedSlots]);saveLocal(STORAGE_RATINGS,ratingsDB);saveLocal(STORAGE_DT,deeptalkPosts);saveLocal(STORAGE_BKLOG,bookingLog);
+}
+async function pullFromFirebase(){
+  const data=await fbGet('nim_studio');if(!data){firebaseAvailable=false;return false;}
+  firebaseAvailable=true;let changed=false;
+  if(data.slots){['Fika','Rin','Kai'].forEach(t=>{const remote=data.slots[t];if(remote&&JSON.stringify(talentSlots[t])!==JSON.stringify(remote)){talentSlots[t]=remote;changed=true;}});}
+  if(data.booked){const rb=new Set(data.booked);rb.forEach(id=>{if(!bookedSlots.has(id)){bookedSlots.add(id);changed=true;}});bookedSlots.forEach(id=>{if(!rb.has(id)){bookedSlots.delete(id);changed=true;}});}
+  if(data.ratings){['Fika','Rin','Kai'].forEach(t=>{if(data.ratings[t]&&data.ratings[t].length>=(ratingsDB[t]||[]).length)ratingsDB[t]=data.ratings[t];});}
+  if(data.deeptalk&&data.deeptalk.length>=deeptalkPosts.length){deeptalkPosts=data.deeptalk;renderDeeptalk();}
+  if(data.booklog)bookingLog=data.booklog;
+  if(changed){['Fika','Rin','Kai'].forEach(t=>{renderSlots(t);updateRatingDisplay(t);});saveLocal(STORAGE_SLOTS,talentSlots);saveLocal(STORAGE_BOOKED,[...bookedSlots]);}
+  return true;
+}
+setInterval(async()=>{if(!document.hidden)await pullFromFirebase();},5000);
+document.addEventListener('visibilitychange',async()=>{if(!document.hidden)await pullFromFirebase();});
+
+// ============================================================
+// PUSH NOTIFICATIONS
+// ============================================================
+function showPushBanner(){
+  if(Notification.permission==='granted'){pushPermission=true;return;}
+  if(Notification.permission==='denied')return;
+  setTimeout(()=>document.getElementById('pushBanner').classList.add('show'),3000);
+}
+function dismissPushBanner(){document.getElementById('pushBanner').classList.remove('show');}
+async function requestPushPermission(){
+  dismissPushBanner();
+  const perm=await Notification.requestPermission();
+  if(perm==='granted'){pushPermission=true;showToast('Notifikasi diaktifkan! 🔔');}
+  else showToast('Notifikasi tidak diizinkan.');
+}
+function sendPushNotif(title,body,icon='⭐'){
+  if(!pushPermission||Notification.permission!=='granted')return;
+  try{new Notification(title,{body,icon:'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><text y=".9em" font-size="90">'+icon+'</text></svg>'});}catch(e){}
+}
+
+// ============================================================
+// RIPPLE
+// ============================================================
+function addRipple(e,el){if(!el)return;const r=document.createElement('span');r.className='ripple-effect';const rect=el.getBoundingClientRect();const size=Math.max(rect.width,rect.height)*2;r.style.width=r.style.height=size+'px';r.style.left=(e.clientX-rect.left-size/2)+'px';r.style.top=(e.clientY-rect.top-size/2)+'px';el.style.position='relative';el.style.overflow='hidden';el.appendChild(r);setTimeout(()=>r.remove(),700);}
+document.addEventListener('click',(e)=>{const btn=e.target.closest('button,.login-card');if(btn&&!btn.querySelector('.ripple-effect'))addRipple(e,btn);});
+
+// ============================================================
+// REVEAL
+// ============================================================
+function triggerReveal(sectionIndex){
+  const section=document.getElementById('section-'+sectionIndex);if(!section)return;
+  const items=section.querySelectorAll('.reveal-item');
+  items.forEach(el=>el.classList.remove('revealed'));
+  requestAnimationFrame(()=>requestAnimationFrame(()=>items.forEach(el=>el.classList.add('revealed'))));
+}
+
+// ============================================================
+// LOGIN
+// ============================================================
+function showChoice(){
+  document.getElementById('loginChoice').style.display='flex';
+  document.getElementById('nameEntry').classList.remove('visible');
+  document.getElementById('codeEntry').classList.remove('visible');
+  document.getElementById('adminCodeEntry').style.display='none';
+  document.getElementById('nameError').textContent='';
+  document.getElementById('codeError').textContent='';
+}
+function showNameEntry(){document.getElementById('loginChoice').style.display='none';document.getElementById('nameEntry').classList.add('visible');setTimeout(()=>document.getElementById('nameInput').focus(),100);}
+function showCodeEntry(){document.getElementById('loginChoice').style.display='none';document.getElementById('codeEntry').classList.add('visible');setTimeout(()=>document.getElementById('codeInput').focus(),100);}
+function showAdminCodeEntry(){document.getElementById('loginChoice').style.display='none';document.getElementById('adminCodeEntry').style.display='block';setTimeout(()=>document.getElementById('adminCodeInput').focus(),100);}
+
+function enterAsGuest(){
+  const name=document.getElementById('nameInput').value.trim();
+  const errEl=document.getElementById('nameError');
+  if(!name){errEl.textContent='Nama tidak boleh kosong.';return;}
+  if(name.length<2){errEl.textContent='Nama minimal 2 karakter.';return;}
+  // Check if name was used before and "logged out" (blocked)
+  const blocked=loadLocal('nim_blocked_names',[]);
+  if(blocked.includes(name.toLowerCase())){errEl.textContent='Nama ini sudah pernah digunakan dan keluar. Pakai nama lain.';return;}
+  currentUser=name;currentRole='guest';launchApp();
+}
+function verifyCode(){
+  const code=document.getElementById('codeInput').value.trim().toUpperCase();
+  const errEl=document.getElementById('codeError');
+  if(!code){errEl.textContent='Kode tidak boleh kosong.';return;}
+  const talent=TALENT_CODES[code];
+  if(!talent){errEl.textContent='Kode tidak dikenali. Coba lagi.';document.getElementById('codeInput').style.borderColor='#e87070';setTimeout(()=>document.getElementById('codeInput').style.borderColor='',1500);return;}
+  currentUser=talent;currentRole='talent';launchApp();
+}
+function verifyAdmin(){
+  const code=document.getElementById('adminCodeInput').value.trim();
+  const errEl=document.getElementById('adminCodeError');
+  if(code!==ADMIN_CODE){errEl.textContent='Kode admin salah.';return;}
+  currentUser='Admin';currentRole='admin';launchApp();
+}
+document.getElementById('nameInput').addEventListener('keydown',e=>{if(e.key==='Enter')enterAsGuest();});
+document.getElementById('codeInput').addEventListener('keydown',e=>{if(e.key==='Enter')verifyCode();});
+document.getElementById('adminCodeInput').addEventListener('keydown',e=>{if(e.key==='Enter')verifyAdmin();});
+
+async function launchApp(){
+  const ls=document.getElementById('loginScreen');ls.classList.add('hide');
+  setTimeout(async()=>{
+    ls.style.display='none';
+    const app=document.getElementById('app');app.style.display='block';app.classList.add('visible');
+    await pullFromFirebase();
+    initApp();
+    // Show welcome overlay
+    setTimeout(()=>showWelcome(),400);
+  },800);
+}
+
+function doLogout(){
+  // Block guest name so they can't re-enter with same name
+  if(currentRole==='guest'&&currentUser){
+    const blocked=loadLocal('nim_blocked_names',[]);
+    if(!blocked.includes(currentUser.toLowerCase())){blocked.push(currentUser.toLowerCase());saveLocal('nim_blocked_names',blocked);}
+  }
+  currentUser=null;currentRole='guest';currentTalent='';currentSesi='';currentCode='';currentSlotId='';selectedStar=0;addSlotTalent='';deleteSlotId='';replyingToId=null;
+  ['Fika','Rin','Kai'].forEach(t=>{
+    const badge=document.getElementById('own-badge-'+t);if(badge)badge.style.display='none';
+    const bar=document.getElementById('slot-edit-bar-'+t);if(bar)bar.classList.remove('visible');
+  });
+  document.getElementById('homeBadgeText').textContent='Pengunjung';
+  document.getElementById('talentAccessNote').style.display='none';
+  document.getElementById('exportBtn').style.display='none';
+  ['Fika','Rin','Kai'].forEach(t=>renderSlots(t));
+  exitFilterMode();
+  const app=document.getElementById('app');app.style.display='none';app.classList.remove('visible');
+  const ls=document.getElementById('loginScreen');ls.style.display='flex';ls.classList.remove('hide');
+  showChoice();index=0;update();closeAllMenus();
+}
+
+// ============================================================
+// WELCOME OVERLAY
+// ============================================================
+function showWelcome(){
+  const overlay=document.getElementById('welcomeOverlay');
+  let emoji='👋',title='',sub='';
+  if(currentRole==='admin'){emoji='✅';title=`Hai, <em>Admin</em>!`;sub='Kamu masuk sebagai admin. Kamu punya centang emas di Ruang Deeptalk dan bisa membalas semua curhatan.';}
+  else if(currentRole==='talent'){emoji='🎤';title=`Hai, <em>${currentUser}</em>!`;sub='Selamat datang kembali! Kamu bisa mengelola jadwal sesimu dan membalas curhatan di Ruang Deeptalk.';}
+  else{emoji='🌟';title=`Hai, <em>${currentUser}</em>!`;sub='Senang kamu hadir di Quiet Kampus! Jelajahi talent kami, booking sesi, dan ceritakan apapun di Ruang Deeptalk.';}
+  document.getElementById('welcomeEmoji').textContent=emoji;
+  document.getElementById('welcomeTitle').innerHTML='Hai, <em>'+currentUser+'</em>!';
+  document.getElementById('welcomeSub').textContent=sub||`Senang kamu hadir di Quiet Kampus! Jelajahi talent kami, booking sesi, dan ceritakan apapun di Ruang Deeptalk.`;
+  overlay.classList.add('show');
+}
+function closeWelcome(){
+  document.getElementById('welcomeOverlay').classList.remove('show');
+  // Show push banner for guests
+  if(currentRole==='guest')setTimeout(showPushBanner,1000);
+}
+
+// ============================================================
+// INIT APP
+// ============================================================
+function initApp(){
+  const badgeText=document.getElementById('homeBadgeText');
+  if(currentRole==='admin'){
+    badgeText.textContent='Admin ✓';
+    document.getElementById('exportBtn').style.display='inline-flex';
+  } else if(currentRole==='talent'){
+    badgeText.textContent=currentUser+' — Talent';
+    const note=document.getElementById('talentAccessNote');note.style.display='block';
+    document.getElementById('talentAccessText').textContent='Kamu login sebagai talent '+currentUser+' — kamu bisa mengedit jadwalmu sendiri';
+    document.getElementById('own-badge-'+currentUser).style.display='inline-block';
+    document.getElementById('slot-edit-bar-'+currentUser).classList.add('visible');
+  } else {
+    badgeText.textContent=currentUser||'Pengunjung';
+    ['Fika','Rin','Kai'].forEach(t=>{document.getElementById('own-badge-'+t).style.display='none';document.getElementById('slot-edit-bar-'+t).classList.remove('visible');});
+    document.getElementById('talentAccessNote').style.display='none';
+  }
+  ['Fika','Rin','Kai'].forEach(t=>{renderSlots(t);updateRatingDisplay(t);renderProfile(t);});
+  renderEmergencyCards();
+  checkSlotTimes();
+  updateDeeptalkUI();
+  renderDeeptalk();
+  updateOnlineCount();
+  setTimeout(()=>triggerReveal(0),100);
+}
+
+// ============================================================
+// RENDER PROFILE & EMERGENCY
+// ============================================================
+function renderProfile(talent){
+  const el=document.getElementById('profile-'+talent);if(!el)return;
+  const p=talentProfiles[talent];if(!p){el.style.display='none';return;}
+  const age=new Date().getFullYear()-p.tahunLahir;
+  el.innerHTML=`<div class="card-profile-row"><span>Kota</span><span>${p.kota}</span></div><div class="card-profile-row"><span>Tahun Lahir</span><span>${p.tahunLahir} (${age} th)</span></div><div class="card-profile-row"><span>Pendidikan</span><span>${p.pendidikan}</span></div><div class="card-profile-row"><span>Spesialisasi</span><span>${p.keahlian[0]}</span></div>`;
+}
+function renderEmergencyCards(){
+  document.getElementById('emergencyCards').innerHTML=emergencyStaff.map(s=>`<div class="emergency-card"><div class="emergency-badge">Emergency Staff</div><div class="emergency-name">${s.name}</div><div class="emergency-role">${s.role}</div><a href="${s.wa}" target="_blank" class="emergency-wa-btn">Hubungi via WhatsApp</a></div>`).join('');
+}
+
+// ============================================================
+// DIRECT CONTACT
+// ============================================================
+function handleDirectContact(e,talent,type){
+  e.preventDefault();
+  if(!sessionBooked.has(talent)){const warn=document.getElementById('wa-warning-'+talent);warn.classList.add('visible');setTimeout(()=>warn.classList.remove('visible'),6000);return;}
+  const c=talentContacts[talent];window.open(type==='wa'?c.wa.href:c.dc.href,'_blank');
+}
+
+// ============================================================
+// RENDER SLOTS
+// ============================================================
+function renderSlots(talent){
+  const container=document.getElementById('schedule-'+talent);if(!container)return;
+  container.innerHTML='';
+  talentSlots[talent].forEach(slot=>{
+    const isBooked=bookedSlots.has(slot.id);const isOwnEditable=currentRole==='talent'&&currentUser===talent;
+    let cls=isBooked?'slot booked':(isOwnEditable?'slot own-editable':'slot free');
+    const el=document.createElement('div');el.className=cls;el.id='slot-'+slot.id;
+    el.dataset.talent=talent;el.dataset.sesi=slot.label;el.dataset.start=slot.start;el.dataset.end=slot.end;el.dataset.slotid=slot.id;
+    el.textContent=slot.label;
+    if(isOwnEditable&&!isBooked)el.onclick=()=>openDeleteSlot(slot.id,slot.label,talent);
+    else if(!isBooked)el.onclick=()=>handleSlotClick(el);
+    container.appendChild(el);
+  });
+}
+function handleSlotClick(el){if(el.classList.contains('booked'))return;if(currentRole==='talent'&&el.dataset.talent===currentUser)return;openBooking(el.dataset.talent,el.dataset.sesi,el);}
+
+async function bookSlot(el){
+  el.classList.remove('free','own-editable');el.classList.add('booked');el.style.pointerEvents='none';
+  bookedSlots.add(el.dataset.slotid);sessionBooked.add(el.dataset.talent);
+  const[endH,endM]=el.dataset.end.split(':').map(Number);scheduleRelease(el,endH,endM);
+  broadcastUpdate();await pushToFirebase();
+  updateDeeptalkUI();
+}
+function scheduleRelease(el,endH,endM){
+  if(slotTimers[el.id])clearTimeout(slotTimers[el.id]);
+  const now=new Date();const release=new Date();release.setHours(endH,endM,0,0);
+  let ms=release-now;if(ms<=0)ms=5000;
+  slotTimers[el.id]=setTimeout(()=>releaseSlot(el),ms);
+}
+async function releaseSlot(el){
+  el.classList.remove('booked');el.classList.add('free','releasing');el.style.pointerEvents='';
+  bookedSlots.delete(el.dataset.slotid||el.id);
+  if(currentRole==='talent'&&currentUser===el.dataset.talent){el.classList.remove('free');el.classList.add('own-editable');el.onclick=()=>openDeleteSlot(el.dataset.slotid,el.dataset.sesi,el.dataset.talent);}
+  else{el.onclick=()=>handleSlotClick(el);}
+  setTimeout(()=>el.classList.remove('releasing'),1000);
+  if(sessionBooked.has(el.dataset.talent))triggerRatingWithPush(el.dataset.talent);
+  broadcastUpdate();await pushToFirebase();
+}
+function checkSlotTimes(){
+  document.querySelectorAll('.slot').forEach(el=>{
+    if(!el.dataset.end)return;
+    const[h,m]=el.dataset.end.split(':').map(Number);const now=new Date();const end=new Date();end.setHours(h,m,0,0);
+    if(el.classList.contains('booked')&&now>=end)releaseSlot(el);
+  });
+}
+setInterval(checkSlotTimes,60000);
+
+// ============================================================
+// RATING WITH PUSH NOTIFICATION
+// ============================================================
+function triggerRatingWithPush(talent){
+  const userName=currentUser||'Kamu';
+  // Send push notification
+  sendPushNotif(
+    'Sesi selesai! Beri rating yuk 🌟',
+    `Hai ${userName}, setelah menggunakan layanan ${talent}, kamu bisa kasih rating dan kritik serta saranmu!`,
+    '⭐'
+  );
+  // Open rating modal
+  openRating(talent);
+}
+
+// ============================================================
+// ADD/DELETE SLOT
+// ============================================================
+function openAddSlot(talent){addSlotTalent=talent;document.getElementById('slotOverlay').classList.add('show');}
+function closeSlotModal(){document.getElementById('slotOverlay').classList.remove('show');}
+function handleSlotOverlayClick(e){if(e.target===document.getElementById('slotOverlay'))closeSlotModal();}
+async function confirmAddSlot(){
+  const start=document.getElementById('slotStart').value;const end=document.getElementById('slotEnd').value;
+  if(!start||!end){showToast('Lengkapi jam mulai dan selesai.');return;}
+  if(start>=end){showToast('Jam selesai harus lebih dari jam mulai.');return;}
+  const label=start.replace(':','.')+' - '+end.replace(':','.');const id=addSlotTalent+'-custom-'+Date.now();
+  talentSlots[addSlotTalent].push({id,label,start,end});
+  renderSlots(addSlotTalent);closeSlotModal();showToast('Sesi '+label+' berhasil ditambahkan!');
+  broadcastUpdate();await pushToFirebase();
+}
+function openDeleteSlot(slotId,label,talent){deleteSlotId=slotId;addSlotTalent=talent;document.getElementById('slotDelLabel').textContent=label;document.getElementById('slotDelOverlay').classList.add('show');}
+function closeSlotDelModal(){document.getElementById('slotDelOverlay').classList.remove('show');}
+function handleSlotDelOverlayClick(e){if(e.target===document.getElementById('slotDelOverlay'))closeSlotDelModal();}
+async function confirmDeleteSlot(){
+  talentSlots[addSlotTalent]=talentSlots[addSlotTalent].filter(s=>s.id!==deleteSlotId);
+  renderSlots(addSlotTalent);closeSlotDelModal();showToast('Sesi berhasil dihapus.');
+  broadcastUpdate();await pushToFirebase();
+}
+
+// ============================================================
+// BOOKING MODAL
+// ============================================================
+function openBooking(talent,sesi,slotEl){
+  currentTalent=talent;currentSesi=sesi;currentSlotId=slotEl?slotEl.dataset.slotid:'';
+  currentCode='NIM-'+talent.toUpperCase().slice(0,2)+'-'+Math.floor(1000+Math.random()*9000);
+  document.getElementById('modalCode').textContent=currentCode;
+  document.getElementById('modalNama').textContent=currentUser||'Pengunjung';
+  document.getElementById('modalTalent').textContent=talent;
+  document.getElementById('modalSesi').textContent=sesi;
+  document.getElementById('modalTanggal').textContent=formatTanggal();
+  showStep('nota');
+  document.getElementById('bookingOverlay').classList.add('show');
+}
+function formatTanggal(){
+  const d=new Date();const hari=['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];const bln=['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Ags','Sep','Okt','Nov','Des'];
+  return hari[d.getDay()]+', '+d.getDate()+' '+bln[d.getMonth()]+' '+d.getFullYear();
+}
+function goToContact(){
+  const c=talentContacts[currentTalent];
+  document.getElementById('contactTalentName').textContent=currentTalent;
+  document.getElementById('contactCode').textContent=currentCode;
+  document.getElementById('contactButtons').innerHTML=`<a href="${c.wa.href}" target="_blank" class="contact-btn wa" onclick="confirmBooking()"><div class="contact-btn-icon">WA</div><div class="contact-btn-info">${c.wa.label}<span>${c.wa.handle}</span></div></a><a href="${c.dc.href}" target="_blank" class="contact-btn dc" onclick="confirmBooking()"><div class="contact-btn-icon">DC</div><div class="contact-btn-info">${c.dc.label}<span>${c.dc.handle}</span></div></a>`;
+  showStep('contact');
+}
+async function confirmBooking(){
+  const el=document.getElementById('slot-'+currentSlotId);if(el)await bookSlot(el);
+  // Log booking
+  bookingLog.push({no:bookingLog.length+1,tanggal:new Date().toLocaleString('id-ID'),nama:currentUser||'Pengunjung',talent:currentTalent,sesi:currentSesi,kode:currentCode});
+  saveLocal(STORAGE_BKLOG,bookingLog);
+  setTimeout(closeBooking,400);
+  showToast('Booking berhasil! Kode: '+currentCode);
+}
+function showStep(step){document.getElementById('stepNota').style.display=step==='nota'?'block':'none';document.getElementById('stepContact').style.display=step==='contact'?'block':'none';}
+function closeBooking(){document.getElementById('bookingOverlay').classList.remove('show');}
+function handleOverlayClick(e){if(e.target===document.getElementById('bookingOverlay'))closeBooking();}
+
+// ============================================================
+// RATING MODAL
+// ============================================================
+function openRating(talent){
+  currentTalent=talent;selectedStar=0;
+  const hint=document.getElementById('ratingNotifHint');
+  hint.textContent=`Hai ${currentUser||''}! Setelah menggunakan layanan ${talent}, kamu bisa kasih rating dan kritik serta saranmu di sini.`;
+  document.getElementById('ratingTalentName').textContent=talent;
+  document.getElementById('ratingFeedback').value='';
+  document.getElementById('ratingFormContent').style.display='block';
+  document.getElementById('ratingThanks').style.display='none';
+  renderStars(0);
+  document.getElementById('ratingOverlay').classList.add('show');
+}
+function closeRating(){document.getElementById('ratingOverlay').classList.remove('show');}
+function setStar(v){selectedStar=v;renderStars(v);}
+function renderStars(v){document.querySelectorAll('.star').forEach(s=>s.classList.toggle('active',parseInt(s.dataset.v)<=v));}
+async function submitRating(){
+  if(!selectedStar){showToast('Pilih bintang dulu!');return;}
+  const feedback=document.getElementById('ratingFeedback').value.trim();
+  const stars='★'.repeat(selectedStar)+'☆'.repeat(5-selectedStar);
+  ratingsDB[currentTalent].push(selectedStar);
+  updateRatingDisplay(currentTalent);
+  // Log to bookingLog last entry (or separately)
+  const now=new Date().toLocaleString('id-ID');
+  if(!ratingsDB[currentTalent+'_log'])ratingsDB[currentTalent+'_log']=[];
+  ratingsDB[currentTalent+'_log'].push({tanggal:now,nama:currentUser||'Pengunjung',talent:currentTalent,rating:selectedStar,stars,saran:feedback,status:'Verified'});
+  document.getElementById('ratingFormContent').style.display='none';document.getElementById('ratingThanks').style.display='block';
+  await pushToFirebase();
+}
+function updateRatingDisplay(talent){
+  const arr=ratingsDB[talent];if(!arr||!arr.length)return;
+  const avg=(arr.reduce((a,b)=>a+b,0)/arr.length).toFixed(1);
+  const el=document.getElementById('rating-display-'+talent);
+  if(el)el.textContent=avg+' / 5 bintang ('+arr.length+' ulasan)';
+}
+
+// ============================================================
+// DEEPTALK
+// ============================================================
+function canReadDeeptalk(){
+  // Admin, talent can always read
+  if(currentRole==='admin'||currentRole==='talent')return true;
+  // Guests who have booked in this session can read
+  return sessionBooked.size>0;
+}
+function canWriteDeeptalk(){
+  // Admin and talent can always write
+  if(currentRole==='admin'||currentRole==='talent')return true;
+  // Guests who have booked can write
+  return sessionBooked.size>0;
+}
+function canReplyDeeptalk(){
+  // Admin and talent can always reply
+  if(currentRole==='admin'||currentRole==='talent')return true;
+  // Guests who have booked can reply
+  return sessionBooked.size>0;
+}
+function updateDeeptalkUI(){
+  const locked=document.getElementById('dtLocked');
+  const body=document.getElementById('dtBody');
+  const inputSection=document.getElementById('dtInputSection');
+  const guestBanner=document.getElementById('dtGuestLockBanner');
+  if(canReadDeeptalk()){
+    locked.style.display='none';
+    body.style.display='flex';
+    if(canWriteDeeptalk()){inputSection.style.display='block';guestBanner.style.display='none';}
+    else{inputSection.style.display='none';guestBanner.style.display='block';}
+  } else {
+    locked.style.display='flex';body.style.display='none';inputSection.style.display='none';guestBanner.style.display='none';
+  }
+}
+
+function getInitial(name){return (name||'?').charAt(0).toUpperCase();}
+function formatTime(ts){
+  const d=new Date(ts);const now=new Date();const diff=now-d;
+  if(diff<60000)return 'baru saja';
+  if(diff<3600000)return Math.floor(diff/60000)+' mnt lalu';
+  if(diff<86400000)return Math.floor(diff/3600000)+' jam lalu';
+  return d.toLocaleDateString('id-ID',{day:'numeric',month:'short'});
+}
+
+function renderDeeptalk(){
+  if(!canReadDeeptalk())return;
+  const feed=document.getElementById('dtFeed');if(!feed)return;
+  feed.innerHTML='';
+  const topPosts=deeptalkPosts.filter(p=>!p.replyTo);
+  if(!topPosts.length){
+    feed.innerHTML='<div style="text-align:center;padding:60px 20px;color:rgba(255,255,255,0.2);"><div style="font-size:40px;margin-bottom:12px;">💬</div><div style="font-family:var(--font-display);font-size:20px;font-weight:700;margin-bottom:6px;">Belum ada curhatan</div><div style="font-size:12px;">Jadilah yang pertama berbagi cerita!</div></div>';
+    return;
+  }
+  topPosts.forEach(post=>{
+    const postEl=createPostEl(post);
+    feed.appendChild(postEl);
+    // Replies
+    const replies=deeptalkPosts.filter(p=>p.replyTo===post.id);
+    if(replies.length){
+      const thread=document.createElement('div');thread.className='dt-reply-thread';
+      replies.forEach(r=>{thread.appendChild(createReplyEl(r));});
+      feed.appendChild(thread);
+    }
+  });
+  // Scroll to bottom
+  setTimeout(()=>{feed.scrollTop=feed.scrollHeight;},100);
+}
+
+function createPostEl(post){
+  const isOwn=post.author===currentUser&&post.role===currentRole;
+  const isAdmin=post.role==='admin';
+  const isTalent=post.role==='talent';
+  const div=document.createElement('div');
+  div.className='dt-post'+(isOwn?' own-post':'')+(isAdmin?' admin-post':'');
+  const initial=getInitial(post.author);
+  const adminBadge=isAdmin?`<span class="dt-admin-badge"><span class="checkmark">✓</span> Admin</span>`:
+                   isTalent?`<span class="dt-admin-badge" style="color:#60a5fa;border-color:rgba(96,165,250,0.3);background:rgba(96,165,250,0.08);">🎤 Talent</span>`:'';
+  const likedByMe=(post.likedBy||[]).includes(currentUser);
+  div.innerHTML=`
+    <div class="dt-post-header">
+      <div class="dt-avatar ${isAdmin?'admin-avatar':''}"${isAdmin?' style="background:linear-gradient(135deg,var(--gold),var(--gold-dim));"':''}><span>${initial}</span></div>
+      <div class="dt-username">${post.author}${adminBadge}</div>
+      <div class="dt-time">${formatTime(post.ts)}</div>
+    </div>
+    <div class="dt-post-bubble"><div class="dt-post-text">${escapeHtml(post.text)}</div></div>
+    <div class="dt-post-actions">
+      ${canReplyDeeptalk()?`<button class="dt-btn-reply" onclick="startReply('${post.id}','${escapeHtml(post.author)}')">↩ Balas</button>`:''}
+      <button class="dt-btn-like ${likedByMe?'liked':''}" onclick="toggleLike('${post.id}')">♥ <span class="dt-like-count">${(post.likedBy||[]).length||''}</span></button>
+    </div>`;
+  return div;
+}
+function createReplyEl(post){
+  const isAdmin=post.role==='admin';const isTalent=post.role==='talent';
+  const initial=getInitial(post.author);
+  const adminBadge=isAdmin?`<span class="dt-admin-badge" style="font-size:9px;"><span class="checkmark">✓</span> Admin</span>`:
+                   isTalent?`<span class="dt-admin-badge" style="font-size:9px;color:#60a5fa;border-color:rgba(96,165,250,0.3);background:rgba(96,165,250,0.08);">🎤</span>`:'';
+  const div=document.createElement('div');div.className='dt-reply';
+  div.innerHTML=`
+    <div class="dt-reply-header">
+      <div class="dt-reply-avatar ${isAdmin?'admin-reply-av':''}"${isAdmin?' style="background:linear-gradient(135deg,var(--gold),var(--gold-dim));"':''}><span>${initial}</span></div>
+      <div class="dt-reply-name">${post.author}${adminBadge}</div>
+      <div class="dt-reply-time">${formatTime(post.ts)}</div>
+    </div>
+    <div class="dt-reply-bubble">${escapeHtml(post.text)}</div>`;
+  return div;
+}
+function escapeHtml(t){return (t||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br>');}
+
+function startReply(postId,authorName){
+  replyingToId=postId;
+  const banner=document.getElementById('dtReplyBanner');
+  document.getElementById('dtReplyLabel').textContent='Membalas: '+authorName;
+  banner.classList.add('visible');
+  document.getElementById('dtTextarea').focus();
+}
+function cancelReply(){replyingToId=null;document.getElementById('dtReplyBanner').classList.remove('visible');}
+
+async function sendPost(){
+  const textarea=document.getElementById('dtTextarea');
+  const text=textarea.value.trim();
+  if(!text){showToast('Tulis dulu pesanmu!');return;}
+  if(!canWriteDeeptalk()){showToast('Kamu perlu booking dulu untuk bisa menulis.');return;}
+  const post={id:'dt-'+Date.now()+'-'+Math.random().toString(36).slice(2,6),author:currentUser||'Pengunjung',role:currentRole,text,ts:Date.now(),likedBy:[],replyTo:replyingToId||null};
+  deeptalkPosts.push(post);
+  textarea.value='';document.getElementById('dtCharCount').textContent='0 / 500';
+  cancelReply();
+  renderDeeptalk();
+  saveLocal(STORAGE_DT,deeptalkPosts);
+  await pushToFirebase();
+}
+async function toggleLike(postId){
+  const post=deeptalkPosts.find(p=>p.id===postId);if(!post)return;
+  if(!post.likedBy)post.likedBy=[];
+  const me=currentUser||'anon';
+  const idx=post.likedBy.indexOf(me);
+  if(idx>=0)post.likedBy.splice(idx,1);else post.likedBy.push(me);
+  renderDeeptalk();saveLocal(STORAGE_DT,deeptalkPosts);await pushToFirebase();
+}
+function autoResizeDT(el){el.style.height='auto';el.style.height=Math.min(el.scrollHeight,120)+'px';}
+function updateCharCount(){const v=document.getElementById('dtTextarea').value.length;document.getElementById('dtCharCount').textContent=v+' / 500';}
+function updateOnlineCount(){
+  // Simulate online count
+  const count=Math.floor(Math.random()*8)+3;
+  document.getElementById('dtOnlineCount').textContent=count+' online';
+}
+document.getElementById('dtTextarea')?.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendPost();}});
+
+// ============================================================
+// EXPORT EXCEL (admin only)
+// ============================================================
+function exportToExcel(){
+  // Build CSV data for rating log
+  let csvRows=['Tanggal,Nama,Talent,Rating,Bintang,Saran,Status'];
+  ['Fika','Rin','Kai'].forEach(t=>{
+    const logs=ratingsDB[t+'_log']||[];
+    logs.forEach(l=>{csvRows.push(`"${l.tanggal}","${l.nama}","${l.talent}",${l.rating},"${l.stars}","${(l.saran||'').replace(/"/g,'""')}","${l.status}"`)});
+  });
+  const csvContent='data:text/csv;charset=utf-8,\uFEFF'+csvRows.join('\n');
+  const a=document.createElement('a');a.href=encodeURI(csvContent);a.download='ratsar_'+new Date().toISOString().slice(0,10)+'.csv';a.click();
+  showToast('Export berhasil! File tersimpan.');
+}
+
+// ============================================================
+// FILTER MODE
+// ============================================================
+function getAvgRating(talent){const arr=ratingsDB[talent]||[];if(!arr.length)return 0;return arr.reduce((a,b)=>a+b,0)/arr.length;}
+function applyFilter(){
+  const fType=document.getElementById('f-type').value;const fHobby=document.getElementById('f-hobby').value;const fEdu=document.getElementById('f-edu').value;const fRating=parseFloat(document.getElementById('f-rating').value);
+  const results=Object.entries(talentData).filter(([name,d])=>{
+    if(fType&&d.type!==fType)return false;if(fHobby&&d.hobby!==fHobby)return false;if(fEdu&&d.edu!==fEdu)return false;
+    if(fRating>0&&getAvgRating(name)<fRating)return false;return true;
+  });
+  const grid=document.getElementById('filterProfileGrid');grid.innerHTML='';
+  if(!results.length){grid.innerHTML=`<div class="filter-empty-state"><h3>Tidak Ada Kandidat</h3><p>Coba ubah filter agar lebih luas ya</p></div>`;}
+  else{results.forEach(([name],i)=>{
+    const p=talentProfiles[name];const age=new Date().getFullYear()-p.tahunLahir;const avg=getAvgRating(name);const ratingStr=avg>0?avg.toFixed(1)+' / 5 bintang':'Belum ada rating';
+    const slots=talentSlots[name]||[];const slotsHtml=slots.map(s=>`<div class="fpc-slot ${bookedSlots.has(s.id)?'booked':'free'}">${s.label}</div>`).join('');
+    const card=document.createElement('div');card.className='filter-profile-card';
+    card.innerHTML=`<div class="fpc-header"><div class="fpc-avatar">${p.inisial}</div><div class="fpc-name">${name}</div><div class="fpc-type">${p.tipe}</div></div><div class="fpc-body"><p class="fpc-desc">${p.deskripsi}</p><div class="fpc-data-row"><span class="fpc-data-label">Kota</span><span class="fpc-data-val">${p.kota}</span></div><div class="fpc-data-row"><span class="fpc-data-label">Umur</span><span class="fpc-data-val">${age} tahun</span></div><div class="fpc-data-row"><span class="fpc-data-label">Pendidikan</span><span class="fpc-data-val">${p.pendidikan}</span></div><div class="fpc-rating">${ratingStr}</div><div class="fpc-tags">${p.hobi.map(h=>`<span class="fpc-tag">${h}</span>`).join('')}</div><div class="fpc-slots">${slotsHtml}</div><button class="btn-book-fpc" onclick="exitFilterMode();setTimeout(()=>document.getElementById('searchInput').value='${name.toLowerCase()}',600)">Booking ${name}</button></div>`;
+    grid.appendChild(card);setTimeout(()=>card.classList.add('visible'),100+i*120);
+  });}
+  const labels=[];if(fType)labels.push(fType);if(fHobby)labels.push(fHobby);if(fEdu)labels.push(fEdu);
+  document.getElementById('filterModeSubtext').textContent=labels.length?'Filter: '+labels.join(', '):'Menampilkan semua talent';
+  closeFilter();enterFilterMode();
+}
+function enterFilterMode(){
+  filterModeActive=true;
+  const overlay=document.getElementById('filterModeOverlay');const normalView=document.getElementById('normalBookingView');
+  normalView.style.transition='opacity 0.3s ease,transform 0.3s ease';normalView.style.opacity='0';normalView.style.transform='translateY(-20px)';
+  setTimeout(()=>{normalView.style.display='none';overlay.style.display='block';requestAnimationFrame(()=>requestAnimationFrame(()=>{overlay.style.opacity='1';overlay.style.transform='translateY(0)';}));document.getElementById('section-2').scrollTop=0;},300);
+}
+function exitFilterMode(){
+  filterModeActive=false;
+  const overlay=document.getElementById('filterModeOverlay');const normalView=document.getElementById('normalBookingView');
+  overlay.style.opacity='0';overlay.style.transform='translateY(30px)';
+  setTimeout(()=>{overlay.style.display='none';normalView.style.display='block';requestAnimationFrame(()=>requestAnimationFrame(()=>{normalView.style.opacity='1';normalView.style.transform='translateY(0)';}));},350);
+}
+function resetFilter(){document.getElementById('f-type').value='';document.getElementById('f-hobby').value='';document.getElementById('f-edu').value='';document.getElementById('f-rating').value=0;document.getElementById('ratingVal').textContent='0';if(filterModeActive)exitFilterMode();}
+function closeFilter(){document.getElementById('filterPanel').classList.remove('active');}
+function openFilter(){document.getElementById('filterPanel').classList.add('active');}
+
+// ============================================================
+// SLIDER — Apple/Netflix curtain
+// ============================================================
+let index=0;const totalSections=4;let isTransitioning=false;
+function update(animated=false){
+  if(animated&&isTransitioning)return;
+  if(animated){
+    isTransitioning=true;
+    const curtain=document.getElementById('pageCurtain');
+    curtain.style.transition='none';curtain.style.transform='translateX(105%)';curtain.getBoundingClientRect();
+    curtain.style.transition='transform 0.42s cubic-bezier(0.77,0,0.175,1)';curtain.style.transform='translateX(0%)';
+    setTimeout(()=>{
+      document.getElementById('slider').style.transition='none';
+      document.getElementById('slider').style.transform=`translateX(-${index*100}vw)`;
+      document.querySelectorAll('section').forEach((s,i)=>s.classList.toggle('active',i===index));
+      curtain.style.transition='transform 0.42s cubic-bezier(0.77,0,0.175,1)';curtain.style.transform='translateX(-105%)';
+      setTimeout(()=>triggerReveal(index),80);
+      if(index===3)updateDeeptalkUI();
+      setTimeout(()=>{document.getElementById('slider').style.transition='transform 0.85s cubic-bezier(0.77,0,0.175,1)';isTransitioning=false;curtain.style.transition='none';curtain.style.transform='translateX(105%)';},460);
+    },420);
+  } else {
+    document.getElementById('slider').style.transform=`translateX(-${index*100}vw)`;
+    document.querySelectorAll('section').forEach((s,i)=>s.classList.toggle('active',i===index));
+  }
+}
+function next(){if(index<totalSections-1){index++;update(true);}}
+function back(){if(index>0){index--;update(true);}}
+function goTo(i){if(i===index)return;index=i;update(true);}
+
+// ============================================================
+// BROADCAST
+// ============================================================
+let bc;try{bc=new BroadcastChannel('nim_studio_sync');bc.onmessage=(e)=>{if(e.data.type==='slots_update'){const d=e.data;['Fika','Rin','Kai'].forEach(t=>{if(d.slots[t])talentSlots[t]=d.slots[t];});if(d.booked){bookedSlots.clear();d.booked.forEach(id=>bookedSlots.add(id));}['Fika','Rin','Kai'].forEach(t=>renderSlots(t));if(d.deeptalk){deeptalkPosts=d.deeptalk;renderDeeptalk();}}};}catch(e){}
+function broadcastUpdate(){if(bc){bc.postMessage({type:'slots_update',slots:talentSlots,booked:[...bookedSlots],deeptalk:deeptalkPosts});}}
+
+// ============================================================
+// MENU
+// ============================================================
+function menuNav(pageIndex,menuId){const menu=document.getElementById(menuId);menu.querySelectorAll('button:not(.menu-logout)').forEach((btn,i)=>btn.classList.toggle('menu-active',i===pageIndex));goTo(pageIndex);setTimeout(()=>closeAllMenus(),300);}
+function toggleMenu(id){const m=document.getElementById(id);const isOpen=m.style.display==='flex';closeAllMenus();if(!isOpen){m.style.display='flex';m.querySelectorAll('button:not(.menu-logout)').forEach((btn,i)=>btn.classList.toggle('menu-active',i===index));}}
+function closeAllMenus(){['menuHome','menuAbout','menuBook','menuDT'].forEach(id=>{const m=document.getElementById(id);if(m)m.style.display='none';});}
+document.addEventListener('click',(e)=>{if(!e.target.closest('.top-right,.dt-actions'))closeAllMenus();});
+
+// SEARCH
+document.getElementById('searchInput').addEventListener('keyup',function(){const v=this.value.toLowerCase();document.querySelectorAll('.booking-card').forEach(card=>{card.style.display=card.dataset.name.includes(v)?'':'none';});});
+
+// TOAST
+function showToast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),3000);}
+
+// SYNC INDICATOR
+function showSyncIndicator(){const el=document.getElementById('syncIndicator');el.classList.add('show');clearTimeout(el._hide);el._hide=setTimeout(()=>el.classList.remove('show'),2000);}
+
+// INIT PULL
+(async()=>{await pullFromFirebase();})();
+</script>
+</body>
+</html>
